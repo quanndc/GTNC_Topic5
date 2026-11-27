@@ -3,7 +3,8 @@
 import math
 import random
 
-from ccpp.cost import path_time, segment_time
+from ccpp.cost import path_time
+from ccpp.graph import build_instance, straight_line_transfer
 from ccpp.types import Cell, GTSPInstance, Point, SweepPattern
 
 
@@ -47,11 +48,4 @@ def fake_instance(n_cells: int, seed: int = 0, spacing: float = 3.0) -> tuple[li
         cells.append(Cell(i, ((x0, y0), (x1, y0), (x1, y1), (x0, y1))))
 
     patterns = [p for cell in cells for p in _patterns(cell, spacing)]
-    transfer = tuple(
-        tuple(
-            math.inf if a.cell_id == b.cell_id else segment_time(math.dist(a.exit, b.entry))
-            for b in patterns
-        )
-        for a in patterns
-    )
-    return cells, GTSPInstance(tuple(patterns), transfer)
+    return cells, build_instance(patterns, straight_line_transfer(patterns))

@@ -1,0 +1,125 @@
+\section{Định nghĩa bài toán}
+\subsection{Bài toán phủ (CCPP)}
+Cho đa giác đơn đóng $P\subset\mathbb{R}^2$, các lỗ $H_1,\dots,H_h$ là các đa giác đơn rời
+nhau nằm trong $P$, và bề rộng vệt quét $w>0$. Vùng tự do là
+$F = P \setminus \bigcup_i \operatorname{int}(H_i)$, với tổng số đỉnh là $n$. Robot được mô hình
+là một điểm mang cảm biến hình tròn bán kính $w/2$. Một đường đi là đường gấp khúc kín
+$\gamma$. Đường đi \emph{hợp lệ} nếu $\gamma\subset F$ (không cắt qua lỗ, không ra ngoài $P$).
+Gọi $B$ là hình tròn đóng bán kính $w/2$ tâm tại gốc; vùng được quét là $\gamma\oplus B$.
+\emph{Phủ kín} nghĩa là $F\subseteq\gamma\oplus B$. Bài toán CCPP lý tưởng là tìm đường đi
+hợp lệ, phủ kín, có thời gian bay $T(\gamma)$ nhỏ nhất.
+
+Với đa giác có cạnh xiên, zig-zag có thể bỏ sót các mảnh nhỏ sát biên, nên thực nghiệm đo
+tỉ lệ phủ thay vì giả định phủ kín. Các số đo:
+\begin{itemize}
+ \item coverage: $\operatorname{area}(F\cap(\gamma\oplus B))/\operatorname{area}(F)$;
+ \item overlap (đề xuất): gọi $s_1,\dots,s_q$ là các đoạn của $\gamma$,
+ $\bigl(\sum_k \operatorname{area}(F\cap(s_k\oplus B)) -
+ \operatorname{area}(F\cap(\gamma\oplus B))\bigr)/\operatorname{area}(F)$.
+ Công thức này tính cả phần chồng ở hai đầu của các đoạn liên tiếp;
+ \item độ dài của $\gamma$; số lần quay (số đỉnh mà tại đó hướng đi thay đổi);
+ thời gian bay $T(\gamma)$; thời gian tính.
+\end{itemize}
+
+Chi phí là thời gian bay với vận tốc tối đa $v_{\max}$ và gia tốc $a_{\max}$, dừng ở mỗi
+đỉnh. Đoạn dài $\ell$ tốn $2\sqrt{\ell/a_{\max}}$ nếu $\ell < v_{\max}^2/a_{\max}$, ngược lại
+tốn $v_{\max}/a_{\max}+\ell/v_{\max}$. Mô hình tăng--giảm tốc này được cài lại theo hàm
+chi phí trong mã nguồn của Bähnemann và cộng sự~\cite{repo}.
+
+\subsection{Cách tiếp cận ba bước và mô hình E-GTSP}
+Ta (i) phân rã $F$ thành các ô $C_1,\dots,C_m$ có hợp bằng $F$ và phần trong rời
+nhau~\cite{choset}; (ii) sinh cho mỗi ô $C_i$ tập hữu hạn $V_i$ các phương án quét zig-zag;
+(iii) chọn phương án và thứ tự ô. Đặt $V=\bigcup_i V_i$ (các $V_i$ rời nhau). Phương án $v$
+có điểm vào, điểm ra và chi phí quét $c(v)\ge 0$. Với $u\in V_i$, $v\in V_j$, $i\ne j$, gọi
+$d(u,v)\ge 0$ là chi phí đi từ điểm ra của $u$ đến điểm vào của $v$ trong $F$.
+Nói chung $d(u,v)\ne d(v,u)$.
+
+\textbf{Bài toán (E-GTSP~\cite{bahnemann}).} Tìm một chu trình $(v_1,\dots,v_m)$ chứa
+đúng một đỉnh của mỗi $V_i$ sao cho
+\[ \sum_{k=1}^{m} \bigl( d(v_k,v_{k+1}) + c(v_{k+1}) \bigr), \qquad v_{m+1}=v_1, \]
+đạt nhỏ nhất. Đặt $w(u,v)=d(u,v)+c(v)$.
+
+Bước (iii) được giải tối ưu, nhưng cả quy trình chỉ là \emph{xấp xỉ} của CCPP: lời giải bị
+giới hạn trong phép phân rã đã chọn, tập phương án hữu hạn, và việc mỗi ô được quét liền
+một mạch. Do đó ``tối ưu'' trong báo cáo này nghĩa là tối ưu cho thể hiện E-GTSP, không
+phải tối ưu cho CCPP.
+
+\section{Độ khó}
+\begin{theorem} E-GTSP là NP-khó. \end{theorem}
+\begin{proof}
+Lấy một thể hiện TSP bất kỳ và cho mỗi thành phố thành một cụm chỉ có một đỉnh, $c\equiv 0$.
+Chu trình E-GTSP khi đó chính là chu trình Hamilton, cùng chi phí. Phép biến đổi chạy trong
+thời gian đa thức nên E-GTSP khó ít nhất bằng TSP, vốn NP-khó.
+\end{proof}
+Lập luận này nói về E-GTSP tổng quát. Nó không tự chứng minh rằng lớp thể hiện hình học
+sinh ra từ bài toán phủ cũng NP-khó.
+
+\section{Lời giải chính xác: Held--Karp trên cụm}
+Chọn cụm nhỏ nhất làm gốc và thử từng đỉnh gốc $s$. Với tập $S$ các cụm còn lại và
+đỉnh $v\in V_j$, $j\in S$, gọi $D[S][v]$ là chi phí nhỏ nhất của đường đi từ $s$, qua đúng
+một đỉnh của mỗi cụm trong $S$, kết thúc tại $v$~\cite{hk}:
+\begin{align*}
+ D[\{j\}][v] &= w(s,v), \\
+ D[S][v] &= \min_{i\in S\setminus\{j\}}\ \min_{u\in V_i} D[S\setminus\{j\}][u] + w(u,v).
+\end{align*}
+Giá trị tối ưu là $\min_s \min_u D[R][u] + w(u,s)$, với $R$ là tập mọi cụm khác cụm gốc.
+
+\begin{theorem}
+Thuật toán trên luôn dừng và trả về một chu trình E-GTSP tối ưu (khi $m\ge 2$ và mọi cung
+liên cụm hữu hạn).
+\end{theorem}
+\begin{proof}
+\emph{Bất biến:} với gốc $s$ cố định, $D[S][v]$ đúng bằng định nghĩa. Quy nạp theo $|S|$.
+Với $|S|=1$ chỉ có một đường là cung $s\to v$. Với $|S|>1$, mọi đường hợp lệ kết thúc tại
+$v\in V_j$ có đỉnh áp chót $u\in V_i$, $i\in S\setminus\{j\}$; phần trước $u$ là đường hợp lệ
+cho $(S\setminus\{j\},u)$ nên chi phí ít nhất $D[S\setminus\{j\}][u]$, do đó cả đường tốn ít
+nhất giá trị vế phải. Ngược lại, nối đường tối ưu đến $u$ với cung $u\to v$ được đường hợp lệ
+(cụm $j$ chưa được thăm) đạt đúng chi phí đó. Vậy đẳng thức đúng.
+
+\emph{Tối ưu:} mỗi chu trình E-GTSP đi qua cụm gốc đúng một lần, tại một đỉnh $s$. Cắt chu
+trình tại $s$ được một đường qua mọi cụm trong $R$ cộng cung quay về. Lấy cực tiểu theo đỉnh
+cuối $u$ và theo mọi $s$ nên không bỏ sót chu trình nào, và mỗi giá trị được xét đều ứng với
+một chu trình có thật.
+
+\emph{Dừng và truy vết:} mỗi tập $S$ chỉ phụ thuộc các tập nhỏ hơn, và số tập hữu hạn. Truy
+vết tìm lại đỉnh áp chót đạt cực tiểu ở từng bước.
+\end{proof}
+
+\textbf{Độ phức tạp.} Đặt $r=m-1$ và $|V_i|\le k$. Với một gốc $s$, để tính các giá trị của
+tập $S\cup\{j\}$ ($j\notin S$) ta duyệt $k$ đỉnh $v\in V_j$, mỗi đỉnh xét tối đa $|S|\,k$ đỉnh
+áp chót. Tổng là
+\[ k^2\sum_{\ell=1}^{r-1}\binom{r}{\ell}(r-\ell)\,\ell \;=\; k^2\, r(r-1)\,2^{r-2}. \]
+Nhân với tối đa $k$ đỉnh gốc được $O(k^3 m^2 2^m)$. Truy vết tốn $O(m^2k)$ mỗi lần và chạy
+tối đa $k$ lần, không đáng kể. Mỗi thời điểm chỉ giữ một bảng, gồm $O(2^m m k)$ số. Chọn cụm
+nhỏ nhất làm gốc giảm hệ số $k$ của vòng lặp ngoài. Khi $k=1$ ta được Held--Karp cho TSP,
+$O(m^2 2^m)$. Cài đặt giới hạn $m\le 16$ và được kiểm thử bằng cách so với vét cạn trên các
+thể hiện ngẫu nhiên bất đối xứng.
+
+\begin{table}[h]\centering
+\begin{tabular}{rrr}\toprule
+Số ô & Số đỉnh & Thời gian (s) \\ \midrule
+4 & 32 & 0{,}0004 \\ 6 & 48 & 0{,}004 \\ 8 & 64 & 0{,}030 \\ 10 & 80 & 0{,}20--0{,}27 \\
+12 & 96 & 1{,}20--1{,}27 \\ \bottomrule
+\end{tabular}
+\caption{Thời gian Held--Karp (Python thuần, Apple M3 Pro, 3 seed, \emph{dữ liệu giả}:
+ô chữ nhật, 8 phương án mỗi ô).}
+\end{table}
+
+\section{Biến đổi Noon--Bean sang ATSP}
+Cho $m\ge 2$. Trong mỗi cụm, xếp các đỉnh thành một vòng có hướng với cung chi phí $0$.
+Gọi $\mathrm{pr}(u)$ là đỉnh đứng trước $u$ trong vòng. Với mọi $v$ ngoài cụm của $u$, đặt
+cung $\mathrm{pr}(u)\to v$ có chi phí $w(u,v)+M$; các cung khác bằng $\infty$. Chọn $M$ lớn
+hơn chi phí của mọi chu trình E-GTSP~\cite{nb}.
+\begin{theorem}
+Chi phí tối ưu của E-GTSP bằng chi phí tối ưu của ATSP trừ $mM$.
+\end{theorem}
+\begin{proof}
+Chu trình ATSP phải rời mỗi cụm ít nhất một lần nên dùng ít nhất $m$ cung liên cụm.
+Nếu dùng đúng $m$ cung, mỗi cụm được thăm liền một mạch: vào tại $a$, đi theo vòng đến
+$\mathrm{pr}(a)$, rồi rời cụm bằng cung mang chi phí $w(a,\cdot)$. Chi phí bằng $mM$ cộng
+chi phí chu trình E-GTSP gồm các đỉnh vào $a$. Ngược lại, mỗi chu trình E-GTSP cho một
+chu trình ATSP như vậy. Nếu dùng từ $m+1$ cung liên cụm, chi phí ít nhất $(m+1)M$, lớn hơn
+mọi chu trình loại trên, nên không thể tối ưu.
+\end{proof}
+ATSP thu được có cùng $|V|$ đỉnh, nên phép biến đổi không làm bài toán dễ hơn; nó cho phép
+dùng solver ATSP có sẵn.

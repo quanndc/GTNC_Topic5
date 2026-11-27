@@ -1,4 +1,9 @@
-"""Hàm chi phí dùng chung cho mọi bước, để các phương pháp so sánh công bằng."""
+"""Hàm chi phí dùng chung cho mọi bước, để các phương pháp so sánh công bằng.
+
+Nguồn: mô hình thời gian bay tăng-giảm tốc (segment_time) và giá trị V_MAX, A_MAX
+theo polygon_coverage_planning của ETH Zürich ASL (path_cost_functions.cc,
+benchmark-test.cpp; GPL-3.0). Viết lại bằng Python, không chép mã.
+"""
 
 import math
 from collections.abc import Sequence
