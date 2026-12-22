@@ -1,8 +1,7 @@
 """Thời gian Held-Karp và optimality gap của heuristic (phụ trách: A).
 
 Hiện chạy trên DỮ LIỆU GIẢ (ô chữ nhật, bay thẳng). Khi có decompose,
-sweep_patterns, cost_matrix thì đổi make_instance. Cột gap để trống cho
-đến khi solver của D được cài.
+sweep_patterns, cost_matrix thì đổi make_instance.
 
 Chạy: PYTHONPATH=src python3 scripts/optimality_gap.py
 """
