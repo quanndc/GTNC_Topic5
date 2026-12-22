@@ -1,11 +1,16 @@
 % Phụ trách: B. Mã: src/ccpp/decompose.py, tests/test_part_b.py, scripts/decompose_scaling.py.
 \section{Phân rã boustrophedon}
 \subsection{Ý tưởng}
-Phân rã boustrophedon~\cite{choset} quét một đường thẳng đứng $x=X$ từ trái sang phải. Trên
+Phân rã boustrophedon~\cite{choset,choset97} quét một đường thẳng đứng $x=X$ từ trái sang phải. Trên
 đường quét, vùng tự do $F$ gồm một số khoảng rời nhau. Chừng nào các khoảng chỉ co giãn thì
 ô giữ nguyên; khi một khoảng tách ra, các khoảng nhập lại, xuất hiện hay biến mất thì đóng ô
 cũ và mở ô mới. So với phân rã hình thang, các hình thang liền nhau được gộp lại nên số ô ít
 hơn, tức là ít lần chuyển ô hơn.
+
+Choset và Pignon~\cite{choset97} phân loại đỉnh thành các sự kiện IN (liên thông của đường quét
+tăng), OUT (giảm) và FLOOR, CEILING (chỉ cập nhật ô hiện tại), với giả thiết không có hai sự kiện
+IN hoặc hai sự kiện OUT cùng hoành độ, rồi duyệt đồ thị kề của các ô theo chiều sâu. Bản cài của
+chúng tôi không cần giả thiết này, và thay bước duyệt đồ thị kề bằng E-GTSP.
 
 \subsection{Thuật toán}
 Một \emph{sự kiện} là một đỉnh, hoặc một chuỗi cạnh thẳng đứng liền nhau, của một vòng. Mỗi
