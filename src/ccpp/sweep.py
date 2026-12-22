@@ -2,10 +2,13 @@
 
 import math
 
-from ccpp.cost import path_time
+import shapely
+
+from ccpp.cost import path_length, path_time
 from ccpp.types import Cell, Point, Polygon, Ring, SweepPattern
 
 EPS = 1e-12
+TOLERANCE = 1e-7  # m; sai số khi kiểm tra đường nằm trong ô
 
 
 def _cross(o: Point, a: Point, b: Point) -> float:
@@ -78,26 +81,50 @@ def _lanes(ring: Ring, angle: float, spacing: float) -> list[tuple[float, float,
     return lanes
 
 
+def _boundary_path(ring: Ring, start: Point, end: Point) -> list[Point]:
+    """Các đỉnh trung gian khi đi từ start đến end dọc biên ô, chọn chiều ngắn hơn."""
+    n = len(ring)
+    edges = [shapely.LineString([ring[i], ring[(i + 1) % n]]) for i in range(n)]
+    i, j = (min(range(n), key=lambda k: edges[k].distance(shapely.Point(p))) for p in (start, end))
+    if i == j:
+        return []
+    forward = [ring[(i + 1 + k) % n] for k in range((j - i) % n)]
+    backward = [ring[(i - k) % n] for k in range((i - j) % n)]
+    return min(forward, backward, key=lambda via: path_length([start, *via, end]))
+
+
+def _zigzag(ring: Ring, region, angle: float, spacing: float) -> list[Point] | None:
+    """Đường zig-zag nằm trọn trong ô, hoặc None nếu có lượt quét bị ô không lồi cắt đôi."""
+    u = (math.cos(angle), math.sin(angle))
+    v = (-math.sin(angle), math.cos(angle))
+    path: list[Point] = []
+    for k, (lo, t, hi) in enumerate(_lanes(ring, angle, spacing)):
+        start, end = ((s * u[0] + t * v[0], s * u[1] + t * v[1]) for s in ((lo, hi) if k % 2 == 0 else (hi, lo)))
+        if not region.covers(shapely.LineString([start, end])):
+            return None
+        if path and not region.covers(shapely.LineString([path[-1], start])):
+            path += _boundary_path(ring, path[-1], start)  # đoạn nối thẳng ra ngoài ô thì đi men biên
+        path += [start, end]
+    return path or None
+
+
 def sweep_patterns(cells: list[Cell], spacing: float) -> list[SweepPattern]:
     """Các phương án zig-zag của mọi ô; spacing là bề rộng vệt quét.
 
-    Mỗi ô cho 4 phương án: 2 hướng (cạnh bề rộng nhỏ nhất và vuông góc với nó)
-    x 2 chiều đi. Chỉ đúng với ô lồi (ô của phân rã boustrophedon).
+    Hướng thử: cạnh bề rộng nhỏ nhất và vuông góc với nó, mỗi hướng 2 chiều đi. Ô không lồi
+    có thể loại cả hai; khi đó dùng đường quét đứng, luôn hợp lệ với ô đơn điệu theo x.
     """
     if spacing <= 0:
         raise ValueError("spacing phải dương")
     patterns = []
     for cell in cells:
         _, base = min_width(list(cell.boundary))
-        for angle in (base, base + math.pi / 2):
-            u = (math.cos(angle), math.sin(angle))
-            v = (-math.sin(angle), math.cos(angle))
-            waypoints: list[Point] = []
-            for k, (lo, t, hi) in enumerate(_lanes(cell.boundary, angle, spacing)):
-                ends = ((lo, t), (hi, t)) if k % 2 == 0 else ((hi, t), (lo, t))
-                waypoints += [(s * u[0] + t_ * v[0], s * u[1] + t_ * v[1]) for s, t_ in ends]
-            if len(waypoints) < 2:
-                continue
+        region = shapely.Polygon(cell.boundary).buffer(TOLERANCE)
+        found = [(a, _zigzag(cell.boundary, region, a, spacing)) for a in (base, base + math.pi / 2)]
+        found = [(a, p) for a, p in found if p] or [(math.pi / 2, _zigzag(cell.boundary, region, math.pi / 2, spacing))]
+        if not found[0][1]:
+            raise ValueError(f"ô {cell.id} không đơn điệu theo x")
+        for angle, waypoints in found:
             for path in (tuple(waypoints), tuple(reversed(waypoints))):
                 patterns.append(SweepPattern(cell.id, path, angle, path_time(path)))
     return patterns

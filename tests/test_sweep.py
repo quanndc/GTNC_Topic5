@@ -2,9 +2,14 @@ import math
 import random
 import unittest
 
+import shapely
+
 from ccpp.cost import path_time
+from ccpp.decompose import decompose, random_polygon
+from ccpp.graph import build_instance, straight_line_transfer
+from ccpp.solve_exact import solve_held_karp
 from ccpp.sweep import min_width, sweep_patterns
-from ccpp.types import Cell
+from ccpp.types import Cell, Polygon
 
 RECT = ((0.0, 0.0), (10.0, 0.0), (10.0, 4.0), (0.0, 4.0))
 
@@ -99,6 +104,34 @@ class SweepPatternsTest(unittest.TestCase):
     def test_bad_spacing_rejected(self):
         with self.assertRaises(ValueError):
             sweep_patterns([Cell(0, RECT)], spacing=0.0)
+
+
+class NonConvexCellTest(unittest.TestCase):
+    def assert_inside(self, cells, patterns):
+        regions = {c.id: shapely.Polygon(c.boundary).buffer(1e-6) for c in cells}
+        for p in patterns:
+            self.assertTrue(regions[p.cell_id].covers(shapely.LineString(p.waypoints)), (p.cell_id, p.angle))
+        self.assertEqual({p.cell_id for p in patterns}, set(regions))
+
+    def test_path_never_leaves_cell(self):
+        for seed in range(40):
+            cells = decompose(random_polygon(30, 3, seed))
+            with self.subTest(seed=seed):
+                self.assert_inside(cells, sweep_patterns(cells, spacing=4.0))
+
+    def test_reflex_cell(self):
+        # chữ V: đường nối thẳng giữa hai lượt đứng sẽ cắt ra ngoài đáy lõm
+        cell = Cell(0, ((0.0, 0.0), (10.0, 8.0), (20.0, 0.0), (20.0, 4.0), (10.0, 12.0), (0.0, 4.0)))
+        self.assert_inside([cell], sweep_patterns([cell], spacing=3.0))
+
+    def test_pipeline_on_polygon_with_hole(self):
+        hole = ((4.0, 3.0), (4.0, 7.0), (8.0, 7.0), (8.0, 3.0))
+        polygon = Polygon(((0.0, 0.0), (12.0, 0.0), (12.0, 10.0), (0.0, 10.0)), (hole,))
+        cells = decompose(polygon)
+        patterns = sweep_patterns(cells, spacing=1.0)
+        self.assert_inside(cells, patterns)
+        solution = solve_held_karp(build_instance(patterns, straight_line_transfer(patterns)))
+        self.assertEqual(sorted(patterns[i].cell_id for i in solution.tour), [c.id for c in cells])
 
 
 def _inside_convex(ring, p, eps=1e-7):

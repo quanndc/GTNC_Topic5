@@ -28,7 +28,7 @@ uv sync
 | Hàm | File | Người |
 |---|---|---|
 | `decompose`, `random_polygon` ✅ | `src/ccpp/decompose.py` | B (Trung) |
-| `min_width`, `sweep_patterns`, `cost_matrix` | `src/ccpp/sweep.py` | C |
+| `min_width` ✅, `sweep_patterns` ✅, `cost_matrix` | `src/ccpp/sweep.py` | C |
 | `build_instance`, `straight_line_transfer`, `optimality_gap` ✅ | `src/ccpp/graph.py` | A (Quân) |
 | `solve_held_karp`, `solve_brute_force`, `noon_bean`, `decode_atsp_tour` ✅ | `src/ccpp/solve_exact.py` | A (Quân) |
 | `solve_tsp_2opt`, `solve_gtsp` | `src/ccpp/solve_heuristic.py` | D |
