@@ -6,7 +6,7 @@ A: Quân & Interface, \texttt{graph.py}, \texttt{solve\_exact.py}, test, script 
 Định nghĩa, độ khó, Held--Karp, Noon--Bean, ghép báo cáo & \dots & \dots \\ \addlinespace
 B: \dots & Sinh đa giác, phân rã, scaling & Mục phân rã & \dots & \dots \\ \addlinespace
 C: \dots & Hướng quét, zig-zag, visibility graph, ablation & Mục hướng quét, ma trận chi phí & \dots & \dots \\ \addlinespace
-D: \dots & Heuristic, metric, thực nghiệm & Mục thực nghiệm & \dots & \dots \\ \bottomrule
+D: Linh & \texttt{solve\_heuristic.py}, \texttt{metrics.py}, test, thực nghiệm & Heuristic, cài đặt số đo, thực nghiệm & \dots & \dots \\ \bottomrule
 \end{tabular}
 
 Mọi thành viên xác nhận tỉ lệ đóng góp: \dots
@@ -17,5 +17,12 @@ Phần của A: dùng Claude (Claude Code) để dựng khung repo và interface
 Held--Karp, vét cạn, Noon--Bean, dựng đồ thị, các kiểm thử, script đo thời gian và
 bản nháp các mục định nghĩa, độ khó, Held--Karp (gồm chứng minh và độ phức tạp), Noon--Bean
 và bảng phân công.
+
+Phần thành viên đã tự kiểm tra và chỉnh sửa: \dots
+
+Phần của D: dùng Claude (Claude Code) để viết mã baseline nearest-neighbour + 2-opt,
+heuristic GTSP (khởi tạo greedy, chọn lại phương án bằng quy hoạch động, 2-opt, relocate),
+hàm tính số đo, các kiểm thử trong \texttt{tests/test\_part\_d.py} và bản nháp các mục
+heuristic, cài đặt số đo và thực nghiệm trên dữ liệu giả.
 
 Phần thành viên đã tự kiểm tra và chỉnh sửa: \dots

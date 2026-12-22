@@ -1,0 +1,126 @@
+% Phụ trách: D. Mã: src/ccpp/solve_heuristic.py, src/ccpp/metrics.py, tests/test_part_d.py.
+\section{Heuristic cho E-GTSP}
+Held--Karp chỉ chạy được tới khoảng $16$ ô. Với đa giác lớn hơn ta cần heuristic, và
+cũng cần một baseline không chọn hướng quét để đo xem việc chọn hướng có lợi bao nhiêu.
+Cả hai thuật toán dưới đây làm việc trên chu trình kín $(v_1,\dots,v_m)$ với chi phí
+$\sum_k c(v_k) + \sum_k d(v_k,v_{k+1})$, đúng như hàm mục tiêu ở mục trước. Vì $d$ không
+đối xứng, mọi phép đảo đoạn đều phải tính lại chi phí theo chiều ngược.
+
+\subsection{Baseline: cố định phương án, nearest-neighbour + 2-opt}
+Mỗi ô $C_i$ giữ cố định một phương án $\hat v_i=\arg\min_{v\in V_i} c(v)$, tức là chọn hướng
+quét cho từng ô riêng lẻ mà không xét đường nối. Bài toán còn lại là ATSP trên $m$ đỉnh
+$\hat v_1,\dots,\hat v_m$. Ta dựng tour bằng nearest-neighbour (từ đỉnh hiện tại đi tới
+đỉnh chưa thăm có $d+c$ nhỏ nhất, $O(m^2)$) rồi chạy 2-opt đến khi không cải thiện được nữa.
+
+\textbf{2-opt bất đối xứng.} Đảo đoạn $v_i,\dots,v_j$ giữa $a=v_{i-1}$ và $b=v_{j+1}$ thay
+cung $a\to v_i$, $v_j\to b$ bằng $a\to v_j$, $v_i\to b$, đồng thời đổi chiều mọi cung bên
+trong đoạn. Gọi $F_{ij}=\sum_{t=i}^{j-1} d(v_t,v_{t+1})$ và
+$R_{ij}=\sum_{t=i}^{j-1} d(v_{t+1},v_t)$. Thay đổi chi phí là
+\[ \Delta = d(a,v_j) + R_{ij} + d(v_i,b) - d(a,v_i) - F_{ij} - d(v_j,b). \]
+Với $i$ cố định, khi tăng $j$ thêm một thì $F$ và $R$ chỉ cộng thêm một số hạng, nên mỗi
+lần thử tốn $O(1)$ và một lượt duyệt mọi cặp $(i,j)$ tốn $O(m^2)$. Ta nhận bước cải thiện
+đầu tiên có $\Delta<-\varepsilon$ ($\varepsilon=10^{-9}$, để sai số số thực không gây lặp vô
+hạn) và bắt đầu lượt mới. Đoạn dài $m$ bị bỏ qua vì đảo cả chu trình không phải là một bước
+2-opt.
+
+\subsection{Heuristic GTSP: greedy + local search}
+\textbf{Khởi tạo.} Chọn ngẫu nhiên một đỉnh xuất phát $s\in V$ theo seed. Từ đỉnh hiện tại
+$u$, đi tới đỉnh $v$ thuộc một ô chưa thăm có $d(u,v)+c(v)$ nhỏ nhất. Bước này chọn cả thứ tự
+lẫn phương án, tốn $O(m\,|V|)$.
+
+\textbf{Local search.} Lặp ba phép sau đến khi không phép nào giảm được chi phí.
+\begin{enumerate}
+ \item \emph{Chọn lại phương án (cluster optimization).} Giữ nguyên thứ tự ô
+ $C_{\pi(1)},\dots,C_{\pi(m)}$ và chọn lại đỉnh trong mỗi ô. Khi thứ tự đã cố định, đây là
+ bài toán đường ngắn nhất trên đồ thị nhiều tầng: tầng $t$ là $V_{\pi(t)}$, cung giữa hai tầng
+ liền nhau có trọng số $w$. Ta xoay để ô ít phương án nhất đứng đầu, rồi với mỗi đỉnh $s$ của
+ ô đó chạy quy hoạch động
+ \[ D_1(s)=c(s),\qquad D_t(v)=\min_{u\in V_{\pi(t-1)}} D_{t-1}(u)+w(u,v), \]
+ và đóng chu trình bằng $\min_u D_m(u)+d(u,s)$.
+ \item \emph{2-opt} như ở baseline, với các đỉnh hiện tại.
+ \item \emph{Relocate.} Lấy ô ở vị trí $i$ ra khỏi tour (tiết kiệm
+ $d(a,v_i)+c(v_i)+d(v_i,b)-d(a,b)$), rồi thử chèn mọi đỉnh $u$ của ô đó vào mọi khe $(x,y)$
+ của tour còn lại (tốn $d(x,u)+c(u)+d(u,y)-d(x,y)$). Phép này đổi được thứ tự và hướng quét
+ cùng lúc. Nhận nếu tổng chi phí giảm.
+\end{enumerate}
+Toàn bộ quá trình được chạy lại từ $10$ đỉnh xuất phát ngẫu nhiên (seed cố định) và giữ
+tour tốt nhất.
+
+\begin{theorem}
+Với thứ tự ô cố định, bước chọn lại phương án trả về cách chọn đỉnh tối ưu.
+\end{theorem}
+\begin{proof}
+Mỗi cách chọn đỉnh ứng với đúng một đường $s=x_1,x_2,\dots,x_m$ qua các tầng cộng cung
+$x_m\to s$. Bằng quy nạp theo $t$, $D_t(v)$ là chi phí nhỏ nhất của đoạn $x_1..x_t$ kết thúc
+tại $v$: đoạn tối ưu tới $v$ đi qua một đỉnh $u$ ở tầng trước, và phần tới $u$ phải tối ưu,
+nếu không ta thay nó bằng đoạn rẻ hơn. Lấy cực tiểu theo đỉnh cuối và theo mọi $s$ của tầng
+đầu thì xét đủ mọi cách chọn.
+\end{proof}
+
+\begin{theorem}
+Local search luôn dừng và trả về một tour hợp lệ.
+\end{theorem}
+\begin{proof}
+Cả ba phép đều giữ đúng một đỉnh cho mỗi ô. 2-opt và relocate chỉ được nhận khi chi phí giảm
+ít nhất $\varepsilon$; bước chọn lại phương án không bao giờ làm tăng chi phí, và vòng lặp chỉ
+tiếp tục khi 2-opt hoặc relocate vừa giảm chi phí. Chi phí bị chặn dưới bởi $0$ nên số bước
+nhận là hữu hạn.
+\end{proof}
+
+Heuristic không có bảo đảm xấp xỉ: nó dừng ở cực tiểu địa phương của ba phép trên. Trên thể
+hiện nhỏ, ta đo khoảng cách tới tối ưu bằng Held--Karp (mục \ref{sec:gap}).
+
+\textbf{Độ phức tạp.} Với $|V_i|\le k$ và $k_{\min}=\min_i|V_i|$, mỗi vòng lặp tốn
+$O(k_{\min}\,m\,k^2)$ cho bước chọn lại phương án, $O(m^2)$ cho một lượt 2-opt và
+$O(m^2 k)$ cho một lượt relocate. Ta không có chặn đa thức cho số vòng lặp, giống mọi
+local search kiểu 2-opt; thời gian thực tế được đo ở mục thực nghiệm. Bộ nhớ là $O(|V|^2)$
+cho ma trận chi phí.
+
+\section{Cài đặt số đo}
+Các số đo theo đúng định nghĩa ở mục bài toán, với $B$ là hình tròn bán kính $w/2$.
+Phép $\gamma\oplus B$ và phép giao với $F$ dùng Shapely: mỗi đoạn được buffer thành một đa
+giác (cung tròn xấp xỉ bằng 16 đoạn mỗi phần tư), nên phần cung tròn bị hụt dưới $0{,}2\%$ diện tích
+so với hình tròn thật. Một đỉnh được tính là một lần quay khi hướng đi đổi quá $10^{-6}$ rad; quay
+đầu $180^\circ$ cũng tính, điểm trùng nhau bị bỏ qua. Thời gian bay dùng cùng hàm
+\texttt{path\_time} với bộ giải, nên các phương pháp được so trên cùng một mô hình chi phí.
+
+\section{Thực nghiệm}
+\textbf{Môi trường.} Python thuần (\dots phiên bản), \dots máy. Mọi thí nghiệm dùng seed cố
+định và chạy lại được bằng các lệnh trong README.
+
+\subsection{Optimality gap trên dữ liệu giả}\label{sec:gap}
+Dữ liệu giả gồm $m$ ô chữ nhật đặt trên lưới, mỗi ô $8$ phương án (2 hướng quét, lật gương,
+đi ngược), chi phí nối là thời gian bay thẳng, bỏ qua lỗ. Với mỗi $m\in\{4,6,8,10,12\}$ ta
+sinh 3 thể hiện (seed $0,1,2$), giải tối ưu bằng Held--Karp và tính gap
+$(\text{cost}-\text{opt})/\text{opt}$. Kết quả lấy từ \texttt{results/optimality\_gap\_fake.csv}
+(\texttt{scripts/optimality\_gap.py}).
+
+\begin{table}[h]\centering
+\begin{tabular}{rrcccc}\toprule
+ & & \multicolumn{2}{c}{Baseline (cố định phương án)} & \multicolumn{2}{c}{Heuristic GTSP} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Số ô & Số đỉnh & gap TB (\%) & min--max (\%) & gap TB (\%) & số lần đạt tối ưu \\ \midrule
+4 & 32 & 4{,}66 & 2{,}68--6{,}37 & 0{,}00 & 3/3 \\
+6 & 48 & 5{,}11 & 4{,}83--5{,}42 & 0{,}00 & 3/3 \\
+8 & 64 & 4{,}26 & 2{,}97--5{,}79 & 0{,}00 & 3/3 \\
+10 & 80 & 5{,}17 & 3{,}63--6{,}86 & 0{,}13 & 2/3 \\
+12 & 96 & 5{,}40 & 4{,}64--6{,}86 & 0{,}10 & 1/3 \\ \bottomrule
+\end{tabular}
+\caption{Optimality gap so với Held--Karp, 3 seed mỗi cỡ, \emph{dữ liệu giả}.
+Gap lớn nhất của heuristic GTSP là $0{,}40\%$ ($m=10$, seed 0).}
+\end{table}
+
+Baseline đắt hơn tối ưu khoảng $4$--$5\%$ ở mọi cỡ, và khoảng này không giảm khi $m$ tăng.
+Giả thuyết của chúng tôi là phần chênh chủ yếu đến từ việc chọn hướng quét theo từng ô:
+phương án có $c(v)$ nhỏ nhất có thể có điểm vào và ra không thuận đường cho ô kế tiếp.
+Thí nghiệm ablation (chưa chạy) sẽ tách phần này khỏi ảnh hưởng của thứ tự ô. Heuristic GTSP đạt đúng tối ưu ở cả 9 thể
+hiện có $m\le 8$; từ $m=10$ nó bắt đầu dừng ở cực tiểu địa phương, nhưng gap vẫn dưới
+$0{,}5\%$. Ba seed mỗi cỡ là ít, nên các con số này chỉ cho thấy xu hướng.
+
+% TODO(D): bổ sung khi có decompose (B) và sweep_patterns, cost_matrix (C):
+% - gap trên đa giác thật (m <= 16) và benchmark polygon_coverage_planning, nhiều seed hơn;
+% - thời gian chạy baseline / heuristic / Held--Karp theo m (scaling), kèm số vòng lặp
+%   local search làm đại lượng không phụ thuộc ngôn ngữ;
+% - coverage, overlap, độ dài, số lần quay, thời gian bay của đường đi cuối cùng;
+% - ablation: tắt từng phép (chọn lại phương án / 2-opt / relocate), đổi số lần khởi động lại;
+% - so với số liệu trong bài của Bähnemann và cộng sự.
