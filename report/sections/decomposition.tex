@@ -1,0 +1,98 @@
+% Phụ trách: B. Mã: src/ccpp/decompose.py, tests/test_part_b.py, scripts/decompose_scaling.py.
+\section{Phân rã boustrophedon}
+\subsection{Ý tưởng}
+Phân rã boustrophedon~\cite{choset} quét một đường thẳng đứng $x=X$ từ trái sang phải. Trên
+đường quét, vùng tự do $F$ gồm một số khoảng rời nhau. Chừng nào các khoảng chỉ co giãn thì
+ô giữ nguyên; khi một khoảng tách ra, các khoảng nhập lại, xuất hiện hay biến mất thì đóng ô
+cũ và mở ô mới. So với phân rã hình thang, các hình thang liền nhau được gộp lại nên số ô ít
+hơn, tức là ít lần chuyển ô hơn.
+
+\subsection{Thuật toán}
+Một \emph{sự kiện} là một đỉnh, hoặc một chuỗi cạnh thẳng đứng liền nhau, của một vòng. Mỗi
+sự kiện kề đúng hai cạnh không thẳng đứng; mỗi cạnh đó hoặc \emph{bắt đầu} (đi sang phải)
+hoặc \emph{kết thúc} tại đây. Cấu trúc trạng thái $L$ là danh sách các cạnh đang cắt đường
+quét, xếp từ dưới lên. Khoảng tự do thứ $k$ nằm giữa $L[2k]$ và $L[2k+1]$ (quy tắc chẵn--lẻ),
+nên không cần phân biệt biên ngoài với lỗ.
+
+Với mỗi hoành độ sự kiện $X$, theo thứ tự tăng dần:
+\begin{enumerate}
+ \item tìm trong $L$ các khoảng mà sự kiện chạm tới (tìm kiếm nhị phân);
+ \item xóa cạnh kết thúc, chèn cạnh bắt đầu (cùng điểm thì xếp theo hệ số góc);
+ \item tìm lại các khoảng bị chạm, rồi so khớp khoảng cũ với khoảng mới theo độ chồng dương
+ tại $X$. Cặp chồng nhau \emph{một-một} thì ô được kéo dài (thêm đỉnh vào biên trên, dưới);
+ còn lại thì đóng ô cũ, mở ô mới.
+\end{enumerate}
+Mỗi ô lưu chuỗi biên dưới và chuỗi biên trên; khi đóng, nối chuỗi dưới với chuỗi trên đảo
+ngược được đa giác ngược chiều kim đồng hồ.
+
+\subsection{Tính đúng}
+Giả thiết đầu vào hợp lệ: các vòng là đa giác đơn, không chạm nhau, lỗ nằm trong biên ngoài.
+
+\begin{theorem}
+Các ô có phần trong rời nhau, hợp bằng $F$, và mỗi ô đơn điệu theo $x$.
+\end{theorem}
+\begin{proof}
+Giữa hai hoành độ sự kiện liên tiếp không có đỉnh và các cạnh không cắt nhau, nên thứ tự
+trong $L$ không đổi. Một tia đi từ dưới lên bắt đầu ở ngoài $P$ và đổi trong/ngoài mỗi khi
+qua một cạnh, do đó phần tự do trong dải đúng là các hình thang giữa $L[2k]$ và $L[2k+1]$.
+Bất biến: sau khi xử lý $X$, mỗi khoảng bên phải $X$ thuộc đúng một ô đang mở. Bước 3 giữ
+bất biến này: khoảng không bị sự kiện nào chạm giữ nguyên cặp cạnh và ô; khoảng bị chạm hoặc
+kế tục một ô (một-một) hoặc mở ô mới. Vậy mỗi hình thang được gán cho đúng một ô, suy ra các
+ô phủ kín $F$ và không chồng nhau. Một ô chỉ được kéo dài qua quan hệ một-một, nên tại mỗi
+$x$ nó gồm một đoạn thẳng: ô đơn điệu theo $x$ và không có lỗ. Thuật toán dừng vì số sự
+kiện hữu hạn.
+\end{proof}
+
+Ô đơn điệu theo $x$ \emph{không nhất thiết lồi}; bước sinh đường quét phải tính đến điều này
+nếu chọn hướng quét khác hướng đứng.
+
+\textbf{Số ô.} Gọi $t$ là số sự kiện có hai cạnh bắt đầu. Số cạnh bắt đầu bằng số cạnh kết
+thúc nên cũng có $t$ sự kiện có hai cạnh kết thúc, và $2t\le n$. Sự kiện loại thứ nhất mở
+thêm tối đa hai ô, loại thứ hai tối đa một ô, sự kiện còn lại không mở ô. Vậy
+$m\le 3t\le \tfrac32 n$. Với $h$ lỗ lồi trong hình chữ nhật, không hai đỉnh nào trùng hoành
+độ, mỗi lỗ tách một lần (hai ô) và nhập một lần (một ô), nên $m=3h+1$.
+
+\subsection{Độ phức tạp}
+Gom và sắp xếp sự kiện tốn $O(n\log n)$. Mỗi cạnh được chèn và xóa đúng một lần, mỗi lần
+$O(\log n)$ phép so sánh; mỗi sự kiện chỉ chạm $O(1)$ khoảng, việc so khớp tại cùng một $X$
+tốn $O(c\log c)$ với $c$ sự kiện cùng hoành độ. Tổng số đỉnh đầu ra là $O(n)$, bộ nhớ $O(n)$.
+Vậy số phép so sánh là $O(n\log n)$. Lưu ý: $L$ được cài bằng \texttt{list} của Python, nên
+chèn và xóa còn dời bộ nhớ $O(|L|)$; trường hợp xấu nhất theo lý thuyết là $O(n^2)$ với hằng
+số rất nhỏ. Muốn bảo đảm $O(n\log n)$ cần cây tìm kiếm cân bằng.
+
+\subsection{Ca suy biến}
+\begin{table}[h]\centering
+\begin{tabular}{p{6cm}p{8cm}}\toprule
+Trường hợp & Cách xử lý \\ \midrule
+Nhiều đỉnh cùng hoành độ & Gom mọi sự kiện cùng $X$, xóa và chèn hết rồi mới so khớp \\
+Cạnh thẳng đứng, đỉnh thẳng hàng & Gộp chuỗi đứng thành một sự kiện; không đưa cạnh đứng vào $L$ \\
+Hai cạnh xuất phát cùng một đỉnh & Xếp theo hệ số góc \\
+Biên nhảy bậc nhưng khoảng vẫn một-một & Kéo dài ô, thêm cạnh đứng vào biên ô \\
+Vòng suy biến, lỗ ngoài biên & Báo lỗi (kiểm tra cuối: tổng diện tích ô so với diện tích $F$) \\ \bottomrule
+\end{tabular}
+\end{table}
+Vòng chạm nhau và vòng tự cắt nằm ngoài giả thiết; phép kiểm diện tích không bảo đảm bắt
+được mọi trường hợp.
+
+\subsection{Thực nghiệm}
+Kiểm thử (\texttt{tests/test\_part\_b.py}) dùng Shapely làm chuẩn đối chiếu: ô hợp lệ, đơn
+điệu, hợp bằng $F$, trên 150 đa giác ngẫu nhiên (và bản đã quay) cùng 60 bố trí lỗ trên lưới
+nguyên có rất nhiều đỉnh trùng tọa độ. Đa giác ngẫu nhiên gồm biên ngoài hình sao và các lỗ
+hình sao đặt trong các ô lưới riêng.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.75\textwidth]{../results/decomposition_demo.pdf}
+\caption{Phân rã đa giác có $h=3$ lỗ lồi: $3h+1=10$ ô.}
+\end{figure}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{../results/decompose_scaling.pdf}
+\caption{Thời gian phân rã (log--log, trung vị của 3 seed $\times$ 3 lần; Python 3.11,
+Windows). Trái: theo $n$ với $h=10$. Phải: theo $h$ với $n=4000$.}
+\end{figure}
+
+Với $n$ từ $100$ đến $51\,200$, độ dốc log--log đo được là $1{,}11$; hàm $n\log n$ trên cùng
+dải có độ dốc khoảng $1{,}14$, khớp với phân tích. Khi $n$ cố định, thời gian gần như không
+phụ thuộc $h$ (từ 1 đến 512 lỗ), đúng vì chi phí được quyết định bởi tổng số đỉnh. Profiling
+($n=51\,200$, \texttt{results/decompose\_profile.txt}) cho thấy phần lớn thời gian nằm ở việc
+tính tung độ cạnh tại $X$ trong tìm kiếm nhị phân và ở vòng lặp chính.

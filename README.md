@@ -27,7 +27,7 @@ uv sync
 
 | Hàm | File | Người |
 |---|---|---|
-| `decompose`, `random_polygon` | `src/ccpp/decompose.py` | B |
+| `decompose`, `random_polygon` ✅ | `src/ccpp/decompose.py` | B (Trung) |
 | `min_width`, `sweep_patterns`, `cost_matrix` | `src/ccpp/sweep.py` | C |
 | `build_instance`, `straight_line_transfer`, `optimality_gap` ✅ | `src/ccpp/graph.py` | A (Quân) |
 | `solve_held_karp`, `solve_brute_force`, `noon_bean`, `decode_atsp_tour` ✅ | `src/ccpp/solve_exact.py` | A (Quân) |
@@ -66,6 +66,15 @@ PYTHONPATH=src python3 scripts/optimality_gap.py
 ```
 
 Ghi `results/optimality_gap_fake.csv` (dữ liệu giả; cột gap trống đến khi D cài solver).
+
+## Thí nghiệm của B
+
+```bash
+PYTHONPATH=src python3 scripts/decompose_scaling.py    # results/decompose_scaling.*, decompose_profile.txt
+PYTHONPATH=src python3 scripts/decomposition_demo.py   # results/decomposition_demo.gif, .pdf
+```
+
+Ô trả về đơn điệu theo x nhưng **không nhất thiết lồi**.
 
 ## Báo cáo
 

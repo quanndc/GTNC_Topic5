@@ -1,0 +1,19 @@
+decompose, n=51200 h=10 seed=0, Python 3.11.9, Windows-10-10.0.26300-SP0
+         8661847 function calls (8627850 primitive calls) in 2.986 seconds
+
+   Ordered by: internal time
+   List reduced from 46 to 10 due to restriction <10>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.592    0.592    3.002    3.002 decompose.py:92(decompose)
+  2477947    0.540    0.000    0.540    0.000 decompose.py:26(y_at)
+   153600    0.214    0.000    0.787    0.000 {built-in method _bisect.bisect_left}
+   948988    0.170    0.000    0.388    0.000 decompose.py:79(<lambda>)
+   525439    0.169    0.000    0.352    0.000 decompose.py:121(<lambda>)
+   153601    0.117    0.000    0.188    0.000 {built-in method builtins.sorted}
+   153600    0.115    0.000    0.115    0.000 {built-in method __new__ of type object at 0x00007FF93CA70FD0}
+       11    0.104    0.009    0.276    0.025 decompose.py:51(_events)
+   102400    0.098    0.000    0.657    0.000 decompose.py:76(_pairs_touched)
+    51200    0.097    0.000    0.449    0.000 {built-in method _bisect.insort_right}
+
+
