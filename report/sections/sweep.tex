@@ -1,0 +1,160 @@
+% Phụ trách: C. Mã: src/ccpp/sweep.py, src/ccpp/pipeline.py, tests/test_part_c.py.
+\section{Hướng quét và đường zig-zag}
+Đầu vào của bước này là các ô $C_1,\dots,C_m$ từ phép phân rã; đầu ra là tập phương án $V_i$
+của mỗi ô và ma trận $d(u,v)$. Cách sinh phương án theo Bähnemann và cộng sự~\cite{bahnemann}.
+
+\subsection{Vì sao chọn hướng theo bề rộng}
+Quét một ô lồi theo hướng có bề cao vuông góc $h$ cần $\lceil h/w\rceil$ lượt. Tổng độ dài
+các lượt xấp xỉ $\operatorname{area}(C)/w$ với mọi hướng, còn số lần quay tỉ lệ với số lượt. Vì robot dừng
+ở mỗi đỉnh, hướng có $h$ nhỏ nhất thường rẻ nhất~\cite{huang}. Giá trị $h$ nhỏ nhất chính là bề rộng của ô.
+
+\begin{theorem}[\cite{width}]\label{thm:width}
+Bề rộng nhỏ nhất của một đa giác lồi đạt được khi một trong hai đường kẹp chứa một cạnh.
+\end{theorem}
+\begin{proof}
+Giả sử hai đường kẹp chỉ chạm đa giác tại hai đỉnh $a$, $b$. Khi góc $\theta$ thay đổi mà hai điểm chạm
+giữ nguyên, bề rộng bằng $|ab|\,|\sin(\theta-\theta_{ab})|$. Trên khoảng mà $\sin$ không đổi dấu, hàm
+này lõm nên không có cực tiểu ở bên trong; cực tiểu nằm ở đầu khoảng, tức là lúc một đường kẹp
+chạm thêm một đỉnh và chứa một cạnh. Bề rộng của đa giác có diện tích dương không bằng $0$, nên $\sin$
+không đổi dấu.
+\end{proof}
+
+\textbf{Rotating calipers.} Dựng bao lồi bằng monotone chain, $O(n\log n)$. Với mỗi cạnh $e_i$ theo thứ tự
+CCW, tìm đỉnh $k$ xa $e_i$ nhất. Khi $i$ tăng, $k$ chỉ tiến theo một chiều, nên cả vòng tốn $O(n)$.
+Hàm \texttt{min\_width} được so với vét cạn $O(n^3)$ (hướng của mọi cặp điểm, không dùng bao lồi) trên $300$ tập điểm
+ngẫu nhiên, sai khác dưới $10^{-8}$.
+
+\subsection{Tập hướng quét của một ô}
+Một ô \emph{đơn điệu} theo hướng $t$ nếu mọi đường vuông góc với $t$ cắt ô theo một đoạn, một điểm hoặc
+tập rỗng. Chỉ khi đó các đường quét vuông góc với $t$ mới là những đoạn liền. Ta xét hướng
+quét song song với từng cạnh của ô và giữ những hướng có tính chất này.
+
+\begin{theorem}
+Mọi ô của phân rã boustrophedon có ít nhất một hướng quét hợp lệ song song với một cạnh.
+\end{theorem}
+\begin{proof}
+Ô đơn điệu theo hướng tiến của đường quét khi phân rã, nên tập $T$ các hướng đơn điệu khác rỗng. Nếu
+$T$ chứa mọi hướng thì pháp tuyến của một cạnh bất kỳ thuộc $T$. Nếu không, $T$ đóng (đơn điệu được định nghĩa bằng
+các bất đẳng thức không chặt trên hiệu tung độ $\langle b_i-a_i,t\rangle$ của các cạnh) nên có một điểm biên
+$t^\ast\in T$. Tính đơn điệu chỉ phụ thuộc dấu của các hiệu đó, nên tại điểm biên phải có một hiệu bằng $0$,
+nghĩa là $t^\ast$ vuông góc với một cạnh.
+\end{proof}
+
+\subsection{Sinh zig-zag}
+Quay ô để đường quét nằm ngang. Với bề cao $h$, đặt số lượt $K=\lceil h/w\rceil$, khoảng cách
+$s=h/K\le w$ và lượt thứ $k$ ở tung độ $y_k=y_{\min}+(k+\tfrac12)s$. Mỗi lượt đi hết đoạn cắt giữa đường
+ngang $y_k$ và ô. Hai lượt liền nhau nối ở cùng một bên. Nếu đoạn thẳng nối hai đầu lượt cắt
+ra ngoài ô, ta lấy các đỉnh của biên giữa $y_k$ và $y_{k+1}$ rồi kéo căng (giữ bao lồi về phía
+trong ô), nên đường nối luôn nằm trong ô. Khác với bài báo, nơi lượt đầu đi qua đỉnh thấp nhất, ta đặt lượt đầu
+cách biên $s/2$ để không phí nửa vệt quét.
+
+Mỗi hướng cho bốn phương án: lượt đầu sang phải hoặc sang trái, đi xuôi hoặc đi ngược
+(hình~\ref{fig:patterns}). Bốn phương án có chi phí quét gần bằng nhau nhưng điểm vào và điểm ra khác nhau.
+Với ô có $q$ cạnh, $|V_i|\le 4q$; kiểm tra đơn điệu và sinh đường tốn $O(q^2+qK\,q)$ cho mỗi ô.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{sweep_patterns.png}
+\caption{Trên: rotating calipers và ba trong số các hướng quét hợp lệ. Dưới: bốn phương án của hướng tốt nhất.}
+\label{fig:patterns}
+\end{figure}
+
+\subsection{Chứng minh phủ}
+Xét một ô đơn điệu theo phương đứng, viết giao với đường ngang $y$ là $[l(y),r(y)]$. Gọi
+$\varphi_i\in[0,\pi/2]$ là góc giữa cạnh $i$ và đường quét, $L_i$ là độ dài cạnh. Gọi $E$ là tập các cạnh, trừ
+cạnh nằm ngang ở đáy và ở đỉnh ô. Cảm biến phủ hình tròn bán kính $w/2$.
+
+\begin{theorem}[Điều kiện phủ kín]\label{thm:cover}
+Nếu $\sigma=\min_{i\in E}\sin\varphi_i>0$ và khoảng cách lượt $s\le \sigma w$ thì zig-zag phủ kín ô.
+\end{theorem}
+\begin{proof}
+Lấy $p=(x,y)$ trong ô. Có lượt $k$ với $|y-y_k|\le s/2$. Nếu $l(y_k)\le x\le r(y_k)$ thì hình chiếu của $p$ nằm
+trên lượt $k$, khoảng cách không quá $s/2\le w/2$. Nếu $x>r(y_k)$, đặt $e=(r(y_k),y_k)$, là đầu mút của lượt
+$k$, và $q=(r(y),y)$. Vì $r(y_k)<x\le r(y)$ nên $|p-e|\le|q-e|$. Vì $\sigma>0$ nên biên phải là đường gấp khúc liên tục
+nối $e$ với $q$, mỗi cạnh có $\Delta y_i$ dài $\Delta y_i/\sin\varphi_i$. Vậy
+\[|q-e|\le\sum_i \frac{\Delta y_i}{\sin\varphi_i}\le\frac{s/2}{\sigma}\le\frac w2 .\]
+Trường hợp $x<l(y_k)$ đối xứng.
+\end{proof}
+Hệ quả: nếu mọi cạnh bên vuông góc với đường quét ($\sigma=1$, ví dụ hình chữ nhật) thì khoảng cách $s\le w$ thông thường đã
+đủ. Mọi ô được phủ thì $F$ được phủ, vì $F=\bigcup_i C_i$. Với cạnh xiên, $s\le w$ là \emph{không đủ}: điểm trên cạnh ở
+chính giữa hai lượt cách đầu mút của cả hai lượt $\frac{s}{2\sin\varphi}$, lớn hơn $w/2$ khi $s>w\sin\varphi$.
+Phần bỏ sót khi đó bị chặn như sau.
+
+\begin{theorem}[Chặn phần bỏ sót]\label{thm:miss}
+Với $s\le w$, diện tích không được phủ của ô không quá $\dfrac w2\sum_{i\in E}L_i\cos\varphi_i$.
+\end{theorem}
+\begin{proof}
+Theo chứng minh trên, điểm không được phủ ở nửa dải phía trên hoặc phía dưới lượt $k$ phải có $x>r(y_k)$ hoặc $x<l(y_k)$. Phần bên
+phải nằm trong $\{(x,y): r(y_k)<x\le r(y)\}$, có bề cao không quá $s/2$ và bề ngang không quá biến thiên của $r$ trên nửa dải
+đó, nên diện tích không quá $\frac s2$ nhân biến thiên. Cộng trên mọi nửa dải và cả hai bên, tổng biến thiên ngang của
+biên không quá $\sum_{i\in E}L_i\cos\varphi_i$.
+\end{proof}
+Chặn này tỉ lệ với $w$, nên tỉ lệ bỏ sót tiến về $0$ khi $w\to0$. Cả hai mệnh đề được kiểm bằng test trên đa giác thật và ngẫu
+nhiên. Tuỳ chọn \texttt{full\_coverage} chia lượt theo mệnh đề~\ref{thm:cover}, nhưng không chia dày quá $5$ lần
+($\sigma<0{,}2$ thì không còn bảo đảm).
+
+\section{Ma trận chi phí}
+\subsection{Đồ thị nhìn thấy}
+Đường nối từ điểm ra $a$ đến điểm vào $b$ phải nằm trong $F$. Đỉnh của đồ thị là các \emph{đỉnh lõm} của $F$ (góc trong lớn
+hơn $180^\circ$; gồm đỉnh lồi của lỗ). Hai đỉnh nối nhau nếu đoạn thẳng giữa chúng nằm trong $F$~\cite{vis}.
+
+\begin{theorem}
+Đường ngắn nhất theo độ dài giữa hai điểm của $F$ là đường gấp khúc chỉ gãy tại đỉnh lõm của $F$.
+\end{theorem}
+\begin{proof}
+Giả sử đường ngắn nhất gãy tại $z$. Nếu $z$ ở trong $F$, trong một cạnh, hoặc là đỉnh lồi của $F$, thì phần của $F$ trong một hình tròn đủ nhỏ
+quanh $z$ là tập lồi. Đoạn thẳng nối hai điểm của đường đi ở hai phía của $z$ trong hình tròn đó nằm trong $F$ và ngắn hơn, mâu thuẫn.
+\end{proof}
+
+\textbf{Độ dài và thời gian.} Chi phí của ta là thời gian bay có dừng ở mỗi đỉnh, nên trọng số cạnh là thời gian bay của
+cạnh. Kết quả là đường \emph{nhanh nhất trong các đường chỉ gãy tại đỉnh lõm}, không chậm hơn đường ngắn nhất theo độ dài. Nó không
+phải tối ưu tuyệt đối: gãy một lần ở một điểm tự do có thể nhanh hơn gãy hai lần sát góc lỗ, dù dài hơn (có ví dụ
+trong \texttt{test\_part\_c.py}). Đây là giới hạn của mô hình.
+
+\textbf{Tính toán.} Gọi $\rho$ là số đỉnh lõm, $N=|V|$. (1) Kiểm tra $O(\rho^2)$ cặp đỉnh lõm, mỗi cặp $O(n)$ xấu nhất.
+(2) Floyd--Warshall cho $D$, $O(\rho^3)$. (3) Với mỗi điểm vào hoặc ra, kiểm tra tầm nhìn tới các đỉnh lõm, $O(N\rho n)$, và
+giữa các cặp điểm, $O(N^2n)$. (4)
+\[ d(a,b)=\min\Bigl\{t(a,b),\ \min_{i,j}\ t(a,i)+D_{ij}+t(j,b)\Bigr\}, \]
+trong đó $t=\infty$ nếu bị che. Tính trước $\min_i t(a,i)+D_{ij}$ thì bước này tốn $O(N\rho^2+N^2\rho)$. Phép kiểm tra tầm nhìn dùng Shapely với
+dung sai $10^{-6}$ m. Kết quả khớp với Bellman--Ford viết độc lập trên $8$ đa giác ngẫu nhiên; và trên $16$ đa giác, thời gian của
+đường bay ghép hoàn chỉnh bằng đúng chi phí E-GTSP, đường bay không cắt lỗ.
+
+\begin{figure}[t]\centering
+\includegraphics[width=.49\linewidth]{visibility.png}\hfill
+\includegraphics[width=.49\linewidth]{tour.png}
+\caption{Đa giác \texttt{epfl} của~\cite{repo}, $w=3$ m. Trái: đồ thị nhìn thấy và đường nối đắt nhất. Phải: đường bay hoàn chỉnh.}
+\end{figure}
+
+\section{Ablation tập hướng quét}
+Câu hỏi: hướng quét và điểm vào/ra, yếu tố nào đáng tiền hơn? Ta giữ nguyên phân rã, ma trận chi phí và bộ giải (heuristic GTSP, seed $0$),
+chỉ đổi tập $V_i$. Dữ liệu gồm $43$ đa giác: $3$ đa giác của~\cite{repo} và $40$ đa giác ngẫu nhiên từ \texttt{random\_polygon} ($h\in\{0,2,4,6,8\}$ lỗ, $n=12+5h$ đỉnh, $8$ seed mỗi cỡ),
+$w=3$ m, $v_{\max}=3$, $a_{\max}=1$. Chênh lệch tính theo cặp so với cấu hình ``mọi hướng''.
+
+\begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrr}\toprule
+Tập phương án & $|V|$ TB & tăng thời gian bay (\%) & số lần quay & phủ TB (\%) & tính (s) \\ \midrule
+Một hướng chung, 1 điểm vào & 13{,}8 & $5{,}96\pm1{,}17$ & 188 & 99{,}88 & 0{,}04 \\
+Một hướng chung, 4 phương án & 48{,}3 & $0{,}45\pm0{,}28$ & 185 & 99{,}88 & 0{,}06 \\
+1 hướng tốt nhất mỗi ô & 48{,}3 & $0{,}16\pm0{,}16$ & 183 & 99{,}88 & 0{,}06 \\
+2 hướng tốt nhất mỗi ô & 103{,}3 & $0{,}03\pm0{,}10$ & 183 & 99{,}87 & 0{,}19 \\
+Mọi hướng hợp lệ & 187{,}2 & 0 (mốc) & 183 & 99{,}87 & 0{,}58 \\
+Mọi hướng, chia dày để phủ kín & 189{,}7 & $130{,}40\pm17{,}43$ & 550 & 100{,}00 & 0{,}80 \\
+\bottomrule\end{tabular}
+\caption{Ablation tập hướng quét, $43$ đa giác. Thời gian bay tăng thêm: trung bình $\pm$ khoảng tin cậy $95\%$ (phân phối $t$, theo cặp). Nguồn:
+\texttt{results/ablation\_sweep\_summary.csv}.}
+\end{table}
+
+\textbf{Nhận xét.}
+\begin{itemize}
+ \item \emph{Bốn phương án vào/ra quan trọng nhất.} Cùng một hướng cố định, thêm ba phương án vào/ra giảm phần chênh từ $6{,}0\%$ xuống $0{,}5\%$.
+ Thời gian bay nối trung bình giảm từ $287$ s xuống $120$ s, còn thời gian quét trong ô gần như không đổi ($2867$ và $2864$ s). Số ô càng nhiều thì lợi ích càng lớn:
+ phần chênh của cấu hình một điểm vào tăng từ $1{,}9\%$ khi không có lỗ lên $9{,}5\%$ khi có $8$ lỗ.
+ \item \emph{Hướng quét đóng góp ít hơn.} Từ một hướng chung sang mọi hướng chỉ giảm thêm khoảng $0{,}5\%$. Lợi ích tập trung ở nhóm không lỗ ($1{,}7\%$) và ba đa giác của~\cite{repo} ($1{,}9\%$);
+ ở nhóm ngẫu nhiên có lỗ, chênh lệch trung bình không quá khoảng $0{,}2\%$.
+ \item \emph{Hai hướng tốt nhất là đủ} trên dữ liệu này: khoảng tin cậy của chênh lệch với mọi hướng chứa $0$, trong khi số đỉnh giảm khoảng $45\%$.
+ \item \emph{Phủ kín có bảo đảm rất đắt}: thời gian bay tăng hơn gấp đôi để thêm khoảng $0{,}13\%$ diện tích.
+\end{itemize}
+
+\textbf{Giới hạn.} ``Một hướng chung'' ở đây là hướng vuông góc với hướng phân rã, không phải hướng chung tốt nhất, nên không so trực tiếp
+được với mức cải thiện tới $14\%$ mà~\cite{bahnemann} báo cáo trên bộ dữ liệu khác. Bộ giải là heuristic, nên tập lớn hơn đôi khi cho kết quả kém hơn
+(giá trị nhỏ nhất âm trong CSV). Hướng phân rã cố định theo trục $x$. Ta chưa cài bước tỉa phương án bị trội
+của bài báo.

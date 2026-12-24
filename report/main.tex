@@ -3,15 +3,17 @@
 \usepackage{fontspec}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{amsmath,amssymb,amsthm,booktabs,graphicx}
+\graphicspath{{figures/}}
 \newtheorem{theorem}{Mệnh đề}
 \renewcommand{\proofname}{Chứng minh}
 \renewcommand{\contentsname}{Mục lục}
 \renewcommand{\refname}{Tài liệu tham khảo}
 \renewcommand{\tablename}{Bảng}
+\renewcommand{\figurename}{Hình}
 \renewcommand{\appendixname}{Phụ lục}
 
 \title{Boustrophedon decomposition và CCPP như bài toán GTSP}
-\author{Quân (A), Trung (B), \dots (C), Linh (D)}
+\author{Quân (A), Trung (B), Kiên (C), Linh (D)}
 \date{Tháng 12/2026}
 
 \begin{document}
@@ -20,7 +22,7 @@
 
 \input{sections/problem}
 \input{sections/decomposition}    % B
-% \input{sections/sweep}          % C
+\input{sections/sweep}            % C
 \input{sections/experiments}      % D
 \input{sections/appendix}
 
@@ -31,5 +33,8 @@
 \bibitem{hk} M. Held, R. M. Karp. A dynamic programming approach to sequencing problems. \emph{J. SIAM}, 10(1), 1962.
 \bibitem{nb} C. E. Noon, J. C. Bean. An efficient transformation of the generalized traveling salesman problem. \emph{INFOR}, 31(1), 1993.
 \bibitem{repo} ETH Zürich ASL. polygon\_coverage\_planning (GPL-3.0), \texttt{github.com/ethz-asl/polygon\_coverage\_planning}.
+\bibitem{huang} W. H. Huang. Optimal line-sweep-based decompositions for coverage path planning. \emph{ICRA}, 2001.
+\bibitem{width} M. E. Houle, G. T. Toussaint. Computing the width of a set. \emph{IEEE TPAMI}, 10(5), 1988.
+\bibitem{vis} T. Lozano-Pérez, M. A. Wesley. An algorithm for planning collision-free paths among polyhedral obstacles. \emph{Comm. ACM}, 22(10), 1979.
 \end{thebibliography}
 \end{document}
