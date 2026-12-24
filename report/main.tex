@@ -1,24 +1,24 @@
-% Biên dịch: tectonic report/main.tex
-\documentclass[11pt,a4paper]{article}
-\usepackage{fontspec}
-\usepackage[margin=2.5cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx}
+% Biên dịch (template HCMUT dùng pdflatex): cd report && pdflatex main.tex (chạy 2 lần)
+\documentclass[a4paper]{article}
+\usepackage{hcmut}
+\usepackage{amsthm,booktabs}
+\thesislayout
 \graphicspath{{figures/}}
-\newtheorem{theorem}{Mệnh đề}
+
+% hcmut.sty đặt tên "Theorem"; báo cáo dùng "Mệnh đề", giữ được tham số tùy chọn [\cite{...}].
+\newtheorem{menhde}{Mệnh đề}
+\renewenvironment{theorem}{\menhde}{\endmenhde}
 \renewcommand{\proofname}{Chứng minh}
-\renewcommand{\contentsname}{Mục lục}
-\renewcommand{\refname}{Tài liệu tham khảo}
 \renewcommand{\tablename}{Bảng}
 \renewcommand{\figurename}{Hình}
 \renewcommand{\appendixname}{Phụ lục}
-
-\title{Boustrophedon decomposition và CCPP như bài toán GTSP}
-\author{Quân (A), Trung (B), Kiên (C), Linh (D)}
-\date{Tháng 12/2026}
+\fancyfoot[L]{\scriptsize \ttfamily Báo cáo Bài tập lớn Thuật toán nâng cao -- Chủ đề 5}
 
 \begin{document}
-\maketitle
+
+\include{sections/1-title}
 \tableofcontents
+\newpage
 
 \input{sections/problem}
 \input{sections/decomposition}    % B

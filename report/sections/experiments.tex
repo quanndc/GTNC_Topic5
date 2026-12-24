@@ -85,8 +85,9 @@ so với hình tròn thật. Một đỉnh được tính là một lần quay k
 \texttt{path\_time} với bộ giải, nên các phương pháp được so trên cùng một mô hình chi phí.
 
 \section{Thực nghiệm}
-\textbf{Môi trường.} Python thuần (\dots phiên bản), \dots máy. Mọi thí nghiệm dùng seed cố
-định và chạy lại được bằng các lệnh trong README.
+\textbf{Môi trường.} Python 3.14 thuần, một luồng, Intel Core i7-1365U, 32 GB RAM, Windows 11.
+Mọi thí nghiệm dùng seed cố định và chạy lại được bằng các lệnh trong README. Thời gian chạy
+phụ thuộc máy, nên ta báo kèm số vòng local search, một đại lượng không phụ thuộc ngôn ngữ.
 
 \subsection{Optimality gap trên dữ liệu giả}\label{sec:gap}
 Dữ liệu giả gồm $m$ ô chữ nhật đặt trên lưới, mỗi ô $8$ phương án (2 hướng quét, lật gương,
@@ -111,16 +112,138 @@ Gap lớn nhất của heuristic GTSP là $0{,}40\%$ ($m=10$, seed 0).}
 \end{table}
 
 Baseline đắt hơn tối ưu khoảng $4$--$5\%$ ở mọi cỡ, và khoảng này không giảm khi $m$ tăng.
-Giả thuyết của chúng tôi là phần chênh chủ yếu đến từ việc chọn hướng quét theo từng ô:
-phương án có $c(v)$ nhỏ nhất có thể có điểm vào và ra không thuận đường cho ô kế tiếp.
-Thí nghiệm ablation (chưa chạy) sẽ tách phần này khỏi ảnh hưởng của thứ tự ô. Heuristic GTSP đạt đúng tối ưu ở cả 9 thể
+Phần chênh này đến từ việc chọn phương án theo từng ô: phương án có $c(v)$ nhỏ nhất có thể
+có điểm vào và ra không thuận đường cho ô kế tiếp. Ablation tập phương án ở mục trước cho
+kết quả cùng chiều: chỉ giữ một điểm vào mỗi ô làm thời gian bay tăng khoảng $6\%$.
+Heuristic GTSP đạt đúng tối ưu ở cả 9 thể
 hiện có $m\le 8$; từ $m=10$ nó bắt đầu dừng ở cực tiểu địa phương, nhưng gap vẫn dưới
 $0{,}5\%$. Ba seed mỗi cỡ là ít, nên các con số này chỉ cho thấy xu hướng.
 
-% TODO(D): bổ sung khi có decompose (B) và sweep_patterns, cost_matrix (C):
-% - gap trên đa giác thật (m <= 16) và benchmark polygon_coverage_planning, nhiều seed hơn;
-% - thời gian chạy baseline / heuristic / Held--Karp theo m (scaling), kèm số vòng lặp
-%   local search làm đại lượng không phụ thuộc ngôn ngữ;
-% - coverage, overlap, độ dài, số lần quay, thời gian bay của đường đi cuối cùng;
-% - ablation: tắt từng phép (chọn lại phương án / 2-opt / relocate), đổi số lần khởi động lại;
-% - so với số liệu trong bài của Bähnemann và cộng sự.
+\subsection{Optimality gap trên đa giác thật}\label{sec:gap-real}
+Ta dùng cùng $43$ đa giác với ablation tập hướng quét (cùng phân rã, mọi hướng hợp lệ,
+$w=3$ m) và giữ những đa giác có $2\le m\le 13$ ô, để Held--Karp chạy xong (khoảng $30$ s
+ở $13$ ô). Bỏ một đa giác có $3$ ô vì cả hai phương pháp đều đạt tối ưu, còn lại $18$ đa giác.
+Heuristic GTSP dùng seed $0$, $10$ lần khởi động lại.
+
+\begin{table}[h]\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrcccr}\toprule
+Nhóm & Số & $m$ & Baseline: TB (min--max) & GTSP: TB (max) & GTSP tối ưu & HK (s) \\ \midrule
+ETH~\cite{repo} & 2 & 7 & $3{,}30\%$ ($3{,}22$--$3{,}37$) & $0{,}05\%$ ($0{,}09$) & 1/2 & 0{,}02 \\
+$h=2$ & 8 & 7 & $3{,}69\%$ ($2{,}72$--$4{,}79$) & $0{,}24\%$ ($1{,}44$) & 4/8 & 0{,}10 \\
+$h=4$ & 8 & 13 & $5{,}33\%$ ($4{,}10$--$6{,}76$) & $0{,}35\%$ ($0{,}56$) & 1/8 & 32{,}3 \\ \bottomrule
+\end{tabular}
+\caption{Gap so với Held--Karp trên đa giác thật. HK: thời gian Held--Karp, trung vị. Nguồn:
+\texttt{results/d\_gap.csv}.}
+\end{table}
+
+Kết quả giống trên dữ liệu giả: baseline đắt hơn tối ưu $3$--$7\%$, còn heuristic GTSP
+cách tối ưu trung bình dưới $0{,}4\%$. Gap lớn nhất là $1{,}44\%$ (một đa giác $7$ ô).
+Ở $13$ ô, heuristic chạy trong khoảng $0{,}6$ s, nhanh hơn Held--Karp khoảng $50$ lần.
+
+\subsection{Scaling}
+Ta sinh đa giác ngẫu nhiên với $h\in\{2,4,8,16,32,64\}$ lỗ ($n=12+5h$ đỉnh, $3$ seed mỗi
+cỡ), được $7$ đến $195$ ô và tới $2182$ phương án.
+
+\begin{table}[h]\centering
+\begin{tabular}{rrrrr}\toprule
+$h$ & $m$ TB & GTSP rẻ hơn baseline & vòng local search TB & GTSP (s, trung vị) \\ \midrule
+2 & 7 & $2{,}7\%$ & 37 & 0{,}14 \\
+4 & 13 & $4{,}1\%$ & 92 & 0{,}54 \\
+8 & 26 & $8{,}3\%$ & 206 & 2{,}7 \\
+16 & 50 & $12{,}8\%$ & 339 & 9{,}4 \\
+32 & 98 & $18{,}3\%$ & 386 & 38 \\
+64 & 194 & $23{,}8\%$ & 569 & 127 \\ \bottomrule
+\end{tabular}
+\caption{Scaling, tổng của $10$ lần khởi động lại. Nguồn: \texttt{results/d\_scaling.csv}.}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.7\textwidth]{../results/d_scaling.png}
+\caption{Thời gian theo số ô (log--log). Baseline dưới $1$ ms ở $m=7$ được làm tròn về $0$
+nên không hiện trên hình.}
+\end{figure}
+
+Hai điểm đáng chú ý. Thứ nhất, lợi ích của việc chọn phương án tăng theo số ô, từ $2{,}7\%$
+ở $7$ ô lên $23{,}8\%$ ở khoảng $194$ ô: càng nhiều ô thì càng nhiều đường nối, và chọn
+sai điểm vào/ra ở mỗi ô cộng dồn lại. Thứ hai, số vòng local search tăng chậm hơn tuyến tính
+theo $m$ (từ $37$ lên $569$ khi $m$ tăng gần $28$ lần), nên thời gian chạy chủ yếu do giá
+mỗi vòng, $O(m^2k)$ cho relocate. Ở $m\approx 194$, heuristic tốn khoảng $2$ phút, cùng cỡ
+với việc dựng ma trận chi phí. Thời gian của các lần chạy cùng cỡ chênh nhau tới $3$ lần
+(ví dụ $h=64$: $37$--$144$ s), nên bảng dùng trung vị.
+
+\subsection{Ablation local search}
+Trên $36$ đa giác có ít nhất $2$ ô trong bộ $43$ đa giác, ta tắt lần lượt từng phép và đổi
+số lần khởi động lại; mọi cấu hình khác giữ nguyên (seed $0$). Chênh lệch tính theo cặp so
+với cấu hình đầy đủ.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lrrrrr}\toprule
+Cấu hình & tăng TB & tăng max & kém hơn / tốt hơn & vòng TB & thời gian TB (s) \\ \midrule
+Đầy đủ (mốc) & 0 & 0 & -- & 111 & 1{,}43 \\
+Bỏ chọn lại phương án & $-0{,}04\%$ & $0{,}64\%$ & 14 / 17 & 183 & 0{,}31 \\
+Bỏ 2-opt & $0{,}05\%$ & $0{,}72\%$ & 12 / 9 & 107 & 1{,}32 \\
+Bỏ relocate & $2{,}67\%$ & $5{,}52\%$ & 33 / 0 & 21 & 0{,}23 \\
+Chỉ chọn lại phương án & $3{,}49\%$ & $8{,}14\%$ & 35 / 0 & 10 & 0{,}10 \\
+Chỉ greedy & $4{,}73\%$ & $9{,}00\%$ & 36 / 0 & 10 & 0{,}02 \\ \midrule
+1 lần khởi động & $0{,}67\%$ & $2{,}33\%$ & 29 / 0 & 10 & 0{,}12 \\
+5 lần & $0{,}12\%$ & $1{,}78\%$ & 10 / 0 & 55 & 0{,}65 \\
+20 lần & $-0{,}05\%$ & $0$ & 0 / 11 & 224 & 2{,}64 \\ \bottomrule
+\end{tabular}
+\caption{Ablation local search, $36$ đa giác. Nguồn: \texttt{results/d\_ablation\_summary.csv}.}
+\end{table}
+
+\begin{itemize}
+ \item \emph{Relocate là phép quan trọng nhất.} Bỏ nó làm chi phí tăng $2{,}7\%$ và kém hơn ở
+ $33/36$ đa giác. Relocate đổi được cả thứ tự lẫn phương án của một ô trong một bước.
+ \item \emph{Bước chọn lại phương án bằng quy hoạch động gần như thừa} khi đã có relocate: bỏ
+ nó cho chi phí trung bình ngang bằng ($14$ lần kém hơn, $17$ lần tốt hơn) và nhanh hơn
+ $4{,}6$ lần. Relocate đã chọn lại phương án cho từng ô, và bước quy hoạch động tốn
+ $O(k_{\min} m k^2)$ mỗi vòng, đắt khi $k$ tới $28$ như ở đây. Bước này vẫn có ích khi
+ đứng một mình (giảm từ $4{,}7\%$ xuống $3{,}5\%$ so với chỉ greedy).
+ \item \emph{2-opt đóng góp ít}: bỏ nó chỉ tăng $0{,}05\%$ trung bình. Phần lớn cải thiện về
+ thứ tự đã do relocate làm.
+ \item \emph{Số lần khởi động lại}: từ $1$ lên $10$ lần giảm $0{,}67\%$; từ $10$ lên $20$ lần
+ chỉ giảm thêm $0{,}05\%$ với gấp đôi thời gian. Mười lần là điểm cân bằng hợp lý trên dữ liệu này.
+\end{itemize}
+Từ đây, cấu hình ``relocate + 2-opt, bỏ chọn lại phương án'' là lựa chọn đáng cân nhắc cho
+đa giác lớn. Ta giữ cấu hình đầy đủ làm mặc định để các mục khác của báo cáo dùng cùng một bộ giải.
+
+\subsection{Số đo của đường bay cuối cùng}
+Ghép tour thành đường bay hoàn chỉnh (đường quét trong ô và đường nối tránh lỗ) rồi tính
+các số đo ở mục trên, cho ba đa giác của~\cite{repo}.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{llrrrrrr}\toprule
+Đa giác & Phương pháp & bay (s) & dài (m) & quay & phủ (\%) & chồng (\%) & tính (s) \\ \midrule
+epfl ($52$ ô) & baseline & 2769 & 5796 & 305 & 99{,}82 & 106{,}7 & 2{,}8 \\
+ & GTSP & 2234 & 4438 & 288 & 99{,}80 & 59{,}7 & 9{,}4 \\ \addlinespace
+piombino ($7$ ô) & baseline & 845 & 1778 & 91 & 100{,}00 & 28{,}6 & 0{,}04 \\
+ & GTSP & 818 & 1702 & 92 & 100{,}00 & 26{,}1 & 0{,}12 \\ \addlinespace
+rect\_two\_holes ($7$ ô) & baseline & 2194 & 5339 & 150 & 100{,}00 & 17{,}8 & 0{,}06 \\
+ & GTSP & 2126 & 5141 & 150 & 100{,}00 & 11{,}2 & 0{,}10 \\ \bottomrule
+\end{tabular}
+\caption{Số đo đường bay, $w=3$ m. Thời gian tính gồm cả dựng ma trận chi phí. Nguồn:
+\texttt{results/d\_metrics.csv}.}
+\end{table}
+
+Trên epfl, GTSP giảm thời gian bay $19\%$ và độ dài $23\%$. Độ chồng giảm từ $107\%$ xuống
+$60\%$: phần lớn độ chồng đến từ đường nối bay lại qua vùng đã quét (công thức cũng tính
+phần chồng ở đầu các đoạn liền nhau, nên con số có thể vượt $100\%$). Tỉ lệ phủ của hai
+phương pháp như nhau, vì cả hai dùng cùng tập đường zig-zag; phần thiếu $0{,}2\%$ là các mảnh
+sát cạnh xiên đã phân tích ở mục hướng quét.
+
+\subsection{So sánh với Bähnemann và cộng sự}
+Bài báo~\cite{bahnemann} báo cáo trên $320$ bản đồ tổng hợp rộng $1$ ha, $0$--$15$ vật cản:
+lời giải GTSP rẻ hơn planner quét một hướng tới $14\%$; bộ giải chính xác không xong trong
+$200$ s khi có hơn $20$ đỉnh lỗ, còn heuristic xong trong $65$ s. Ta không chạy trên bộ dữ
+liệu đó nên chỉ so được xu hướng:
+\begin{itemize}
+ \item Lợi ích của GTSP so với baseline của ta tăng từ $2{,}7\%$ đến $23{,}8\%$ theo số ô,
+ cùng cỡ với con số tới $14\%$ của bài báo. Hai baseline khác nhau: baseline của ta vẫn chọn
+ thứ tự ô tối ưu cục bộ bằng 2-opt và chọn hướng ít tốn nhất cho từng ô, còn planner của
+ bài báo dùng một hướng chung.
+ \item Held--Karp của ta cũng chỉ dùng được tới khoảng $13$--$16$ ô, cùng kết luận với bài
+ báo là cần heuristic cho bản đồ có nhiều lỗ.
+ \item Heuristic của ta chạy khoảng $2$ phút ở $194$ ô bằng Python thuần. Mã của bài báo viết bằng
+ C++ và chạy trên máy khác, nên thời gian chạy không so trực tiếp được.
+\end{itemize}

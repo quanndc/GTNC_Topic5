@@ -83,16 +83,17 @@ print(evaluate(polygon, path, spacing, compute_time=0.0))
 | `uv run python scripts/decomposition_demo.py` | `results/decomposition_demo.gif`, `.pdf` | B |
 | `uv run python scripts/ablation_sweep.py` | `results/ablation_sweep.csv`, `results/ablation_sweep_summary.csv` | C |
 | `uv run python scripts/demo_sweep.py [đa_giác.json]` | `report/figures/{sweep_patterns,visibility,tour}.png` | C |
+| `uv run python scripts/experiments_d.py [gap] [scaling] [ablation] [metrics]` | `results/d_*.csv`, `results/d_scaling.png` (khoảng 30 phút) | D |
 
 Seed cố định trong script. Các cột thời gian chạy phụ thuộc máy.
 
-Chưa có: optimality gap trên đa giác thật, scaling của solver, ablation từng phép local search,
-so sánh với số liệu của Bähnemann và cộng sự.
 
 ## Báo cáo
 
+Theo template HCMUT (`report/hcmut.sty`), biên dịch bằng pdflatex, chạy 2 lần để có mục lục và số trang:
+
 ```bash
-tectonic report/main.tex
+cd report && pdflatex main.tex && pdflatex main.tex
 ```
 
 ## Quyết định tạm, cả nhóm cần xác nhận

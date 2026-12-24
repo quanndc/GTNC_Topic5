@@ -6,7 +6,7 @@ import unittest
 from ccpp.cost import path_time, tour_cost
 from ccpp.fake import fake_instance
 from ccpp.solve_exact import solve_brute_force, solve_held_karp
-from ccpp.solve_heuristic import _cluster_optimize, _relocate, _two_opt, solve_gtsp, solve_tsp_2opt
+from ccpp.solve_heuristic import _cluster_optimize, _relocate, _two_opt, solve_gtsp, solve_gtsp_with_stats, solve_tsp_2opt
 from ccpp.types import Polygon
 from test_part_a import random_instance
 
@@ -42,6 +42,19 @@ class HeuristicTest(unittest.TestCase):
         for seed in range(3):
             _, instance = fake_instance(8, seed=seed)
             self.assertLessEqual(solve_gtsp(instance, seed).cost, solve_tsp_2opt(instance).cost + 1e-7)
+
+    def test_ablation_moves(self):
+        _, instance = fake_instance(8, seed=1)
+        optimal = solve_held_karp(instance).cost
+        _, rounds = solve_gtsp_with_stats(instance, 0)
+        self.assertGreaterEqual(rounds, 10)  # ít nhất một vòng mỗi lần khởi động lại
+        for moves in ((), ("cluster",), ("2opt",), ("relocate",), ("cluster", "2opt")):
+            with self.subTest(moves=moves):
+                solution, _ = solve_gtsp_with_stats(instance, 0, moves=moves)
+                self.assertTrue(is_valid(instance, solution.tour))
+                self.assertGreaterEqual(solution.cost, optimal - 1e-7)
+        with self.assertRaises(ValueError):
+            solve_gtsp(instance, 0, moves=("2-opt",))
 
     def test_reproducible(self):
         _, instance = fake_instance(7, seed=4)

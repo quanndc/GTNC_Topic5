@@ -122,28 +122,57 @@ def solve_tsp_2opt(instance: GTSPInstance) -> Solution:
     return Solution(tuple(tour), tour_cost(instance, tour))
 
 
-def local_search(instance: GTSPInstance, tour: list[int]) -> list[int]:
-    """Lặp 3 phép (chọn lại pattern, 2-opt, relocate) đến khi không phép nào cải thiện."""
-    while True:
-        tour = _cluster_optimize(instance, tour)
-        if not (_two_opt(instance, tour) or _relocate(instance, tour)):
-            return tour
+MOVES = ("cluster", "2opt", "relocate")  # chọn lại pattern, 2-opt, relocate
 
 
-def solve_gtsp(instance: GTSPInstance, seed: int, restarts: int = 10) -> Solution:
-    """GTSP có chọn hướng quét: greedy (nearest-neighbour trên mọi pattern) + local search.
+def local_search(
+    instance: GTSPInstance, tour: list[int], moves: Sequence[str] = MOVES
+) -> tuple[list[int], int]:
+    """Lặp các phép trong `moves` đến khi không phép nào cải thiện.
 
-    Chạy lại từ `restarts` pattern xuất phát ngẫu nhiên (theo seed), lấy tour tốt nhất.
+    Trả về (tour, số vòng lặp). Mỗi vòng = một lần chọn lại pattern + tối đa một bước
+    2-opt hoặc relocate; số vòng không phụ thuộc ngôn ngữ cài đặt.
     """
+    if unknown := set(moves) - set(MOVES):
+        raise ValueError(f"phép không hợp lệ: {sorted(unknown)}")
+    rounds = 0
+    while True:
+        rounds += 1
+        if "cluster" in moves:
+            tour = _cluster_optimize(instance, tour)
+        if not (
+            ("2opt" in moves and _two_opt(instance, tour))
+            or ("relocate" in moves and _relocate(instance, tour))
+        ):
+            return tour, rounds
+
+
+def solve_gtsp_with_stats(
+    instance: GTSPInstance, seed: int, restarts: int = 10, moves: Sequence[str] = MOVES
+) -> tuple[Solution, int]:
+    """Như solve_gtsp, trả thêm tổng số vòng local search của mọi lần khởi động lại."""
     p = instance.patterns
     if not p:
         raise ValueError("instance rỗng")
     rng = random.Random(seed)
     everything = range(len(p))
-    best = None
+    best, total_rounds = None, 0
     for _ in range(restarts):
-        tour = local_search(instance, _nearest_neighbour(instance, rng.randrange(len(p)), everything))
+        start = _nearest_neighbour(instance, rng.randrange(len(p)), everything)
+        tour, rounds = local_search(instance, start, moves)
+        total_rounds += rounds
         cost = tour_cost(instance, tour)
         if best is None or cost < best.cost:
             best = Solution(tuple(tour), cost)
-    return best
+    return best, total_rounds
+
+
+def solve_gtsp(
+    instance: GTSPInstance, seed: int, restarts: int = 10, moves: Sequence[str] = MOVES
+) -> Solution:
+    """GTSP có chọn hướng quét: greedy (nearest-neighbour trên mọi pattern) + local search.
+
+    Chạy lại từ `restarts` pattern xuất phát ngẫu nhiên (theo seed), lấy tour tốt nhất.
+    `moves` chọn các phép local search được dùng (để ablation).
+    """
+    return solve_gtsp_with_stats(instance, seed, restarts, moves)[0]

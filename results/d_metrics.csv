@@ -1,0 +1,7 @@
+polygon,cells,method,flight_time,length,turns,coverage_pct,overlap_pct,compute_seconds
+epfl,52,tsp_2opt,2769.4,5796.1,305,99.82,106.69,2.758
+epfl,52,gtsp,2234.3,4437.7,288,99.8,59.74,9.394
+piombino,7,tsp_2opt,844.7,1778.1,91,100.0,28.58,0.043
+piombino,7,gtsp,817.9,1701.8,92,100.0,26.13,0.12
+rect_two_holes,7,tsp_2opt,2194.1,5339.4,150,100.0,17.76,0.062
+rect_two_holes,7,gtsp,2125.7,5140.7,150,100.0,11.2,0.104
