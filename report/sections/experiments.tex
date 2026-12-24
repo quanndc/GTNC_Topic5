@@ -233,17 +233,29 @@ phương pháp như nhau, vì cả hai dùng cùng tập đường zig-zag; ph�
 sát cạnh xiên đã phân tích ở mục hướng quét.
 
 \subsection{So sánh với Bähnemann và cộng sự}
-Bài báo~\cite{bahnemann} báo cáo trên $320$ bản đồ tổng hợp rộng $1$ ha, $0$--$15$ vật cản:
-lời giải GTSP rẻ hơn planner quét một hướng tới $14\%$; bộ giải chính xác không xong trong
-$200$ s khi có hơn $20$ đỉnh lỗ, còn heuristic xong trong $65$ s. Ta không chạy trên bộ dữ
-liệu đó nên chỉ so được xu hướng:
+Bài báo~\cite{bahnemann} (mục 5.1) đánh giá trên $320$ bản đồ chữ nhật tổng hợp rộng $1$ ha,
+có $0$--$15$ vật cản lấy từ ảnh mái nhà EPFL, chạy trên Intel Core i7-7820HQ. Bài báo giải
+E-GTSP bằng bộ giải memetic của Gutin và Karapetyan (GK), và so với lời giải chính xác bằng
+đồ thị tích của Rice và Tsotras cùng Dijkstra. Các kết quả chính: planner GTSP rẻ hơn
+\emph{hướng cố định tốt nhất} tới $14\%$, và phân rã boustrophedon tốt hơn phân rã hình thang
+tới $29\%$. Lời giải chính xác không xong trong $200$ s với mọi bản đồ có hơn $20$ đỉnh lỗ;
+toàn bộ planner (gồm dựng đồ thị và GK) giải bản đồ phức tạp nhất trong $65$ s, trong đó
+dựng đồ thị tốn thời gian nhất. Khi có lời giải chính xác, lời giải của GK luôn trùng với nó.
+Ta không chạy trên bộ dữ liệu đó nên chỉ so được xu hướng:
 \begin{itemize}
  \item Lợi ích của GTSP so với baseline của ta tăng từ $2{,}7\%$ đến $23{,}8\%$ theo số ô,
- cùng cỡ với con số tới $14\%$ của bài báo. Hai baseline khác nhau: baseline của ta vẫn chọn
- thứ tự ô tối ưu cục bộ bằng 2-opt và chọn hướng ít tốn nhất cho từng ô, còn planner của
- bài báo dùng một hướng chung.
- \item Held--Karp của ta cũng chỉ dùng được tới khoảng $13$--$16$ ô, cùng kết luận với bài
- báo là cần heuristic cho bản đồ có nhiều lỗ.
- \item Heuristic của ta chạy khoảng $2$ phút ở $194$ ô bằng Python thuần. Mã của bài báo viết bằng
- C++ và chạy trên máy khác, nên thời gian chạy không so trực tiếp được.
+ cùng cỡ với con số tới $14\%$ của bài báo. Hai baseline khác nhau: baseline của ta chọn
+ thứ tự ô bằng 2-opt và chọn phương án ít tốn nhất cho từng ô, còn baseline của bài báo dùng
+ một hướng quét chung tốt nhất cho mọi ô và cũng giải bằng GK.
+ \item Bài báo thấy GK luôn đạt tối ưu khi so được; heuristic của ta đạt tối ưu ở $6/18$ đa
+ giác thật, gap trung bình dưới $0{,}4\%$ (mục~\ref{sec:gap-real}). GK là thuật toán memetic
+ mạnh hơn local search nhiều khởi động của ta, nên chênh lệch này là hợp lý.
+ \item Held--Karp của ta chỉ dùng được tới khoảng $13$--$16$ ô, cùng kết luận với bài báo là
+ cần heuristic cho bản đồ có nhiều lỗ.
+ \item Ở ta, dựng ma trận chi phí cũng là phần tốn thời gian lớn, cùng cỡ với bộ giải ở
+ khoảng $194$ ô. Heuristic của ta chạy khoảng $2$ phút ở $194$ ô bằng Python thuần; mã của bài
+ báo viết bằng C++ với CGAL và chạy trên máy khác, nên thời gian chạy không so trực tiếp được.
+ \item Đa giác \texttt{epfl} trong dữ liệu của ta ($15$ lỗ, $71$ đỉnh lỗ, lấy từ repo của
+ nhóm tác giả) khác thể hiện ở Bảng 1 của bài báo ($15$ lỗ, $52$ đỉnh lỗ), nên không so trực
+ tiếp được chi phí đường bay.
 \end{itemize}
