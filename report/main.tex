@@ -2,7 +2,7 @@
 \documentclass[11pt,a4paper]{article}
 \usepackage{fontspec}
 \usepackage[margin=2.5cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx}
 \newtheorem{theorem}{Mệnh đề}
 \renewcommand{\proofname}{Chứng minh}
 \renewcommand{\contentsname}{Mục lục}
@@ -11,7 +11,7 @@
 \renewcommand{\appendixname}{Phụ lục}
 
 \title{Boustrophedon decomposition và CCPP như bài toán GTSP}
-\author{Quân (A), \dots (B), \dots (C), Linh (D)}
+\author{Quân (A), Trung (B), \dots (C), Linh (D)}
 \date{Tháng 12/2026}
 
 \begin{document}
@@ -19,13 +19,14 @@
 \tableofcontents
 
 \input{sections/problem}
-% \input{sections/decomposition}  % B
+\input{sections/decomposition}    % B
 % \input{sections/sweep}          % C
 \input{sections/experiments}      % D
 \input{sections/appendix}
 
 \begin{thebibliography}{9}
 \bibitem{choset} H. Choset. Coverage of known spaces: the boustrophedon cellular decomposition. \emph{Autonomous Robots}, 9, 2000.
+\bibitem{choset97} H. Choset, P. Pignon. Coverage path planning: the boustrophedon cellular decomposition. \emph{Proc. FSR}, 1997.
 \bibitem{bahnemann} R. Bähnemann et al. Revisiting boustrophedon coverage path planning as a generalized traveling salesman problem. FSR 2019, arXiv:1907.09224.
 \bibitem{hk} M. Held, R. M. Karp. A dynamic programming approach to sequencing problems. \emph{J. SIAM}, 10(1), 1962.
 \bibitem{nb} C. E. Noon, J. C. Bean. An efficient transformation of the generalized traveling salesman problem. \emph{INFOR}, 31(1), 1993.
