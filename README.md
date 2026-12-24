@@ -9,72 +9,85 @@
   từ điểm ra của `p` đến điểm vào của `q`.
 - **Ra:** chu trình chọn đúng một `p ∈ Vi` cho mỗi `i`, cực tiểu `Σ c(p) + Σ d(p, q)` (E-GTSP).
 
-## Chạy
+## Cài đặt và chạy test
 
-Test của khung chỉ cần Python >= 3.11, không cần cài gì:
-
-```bash
-PYTHONPATH=src python3 -m unittest discover -s tests -v
-```
-
-Khi bắt đầu viết thuật toán, cài thư viện (numpy, shapely, matplotlib, scipy, pytest):
+Cần Python >= 3.11 và [uv](https://docs.astral.sh/uv/). Chạy mọi lệnh từ thư mục gốc của repo.
 
 ```bash
 uv sync
 ```
 
+```bash
+uv run python -m unittest discover -s tests -v
+```
+
+Không dùng uv: cài `numpy`, `shapely>=2.0`, `matplotlib`, `scipy`, rồi thay `uv run python` bằng
+`PYTHONPATH=src python3`.
+
 ## Pipeline và phân công
+
+Mọi hàm dưới đây đã cài và có test.
 
 | Hàm | File | Người |
 |---|---|---|
-| `decompose`, `random_polygon` ✅ | `src/ccpp/decompose.py` | B (Trung) |
-| `min_width`, `sweep_patterns`, `cost_matrix` | `src/ccpp/sweep.py` | C |
-| `build_instance`, `straight_line_transfer`, `optimality_gap` ✅ | `src/ccpp/graph.py` | A (Quân) |
-| `solve_held_karp`, `solve_brute_force`, `noon_bean`, `decode_atsp_tour` ✅ | `src/ccpp/solve_exact.py` | A (Quân) |
-| `solve_tsp_2opt`, `solve_gtsp` | `src/ccpp/solve_heuristic.py` | D |
-| `evaluate` | `src/ccpp/metrics.py` | D |
+| `decompose`, `random_polygon` | `src/ccpp/decompose.py` | B (Trung) |
+| `min_width`, `sweep_patterns`, `cost_matrix` | `src/ccpp/sweep.py` | C (Kiên) |
+| `build_instance`, `straight_line_transfer`, `optimality_gap` | `src/ccpp/graph.py` | A (Quân) |
+| `solve_held_karp`, `solve_brute_force`, `noon_bean`, `decode_atsp_tour` | `src/ccpp/solve_exact.py` | A (Quân) |
+| `solve_tsp_2opt`, `solve_gtsp` | `src/ccpp/solve_heuristic.py` | D (Linh) |
+| `evaluate` | `src/ccpp/metrics.py` | D (Linh) |
+| `assemble_path` | `src/ccpp/pipeline.py` | C (Kiên) |
 
-✅ = đã cài và có test; các hàm khác còn là khai báo.
+Dùng chung: `types.py`, `cost.py`, `io.py`, `fake.py`.
 
-Dùng chung (đã viết): `types.py`, `cost.py`, `io.py`, `fake.py`.
+`decompose_tmp.py` là bản phân rã tạm C dùng trước khi có bản của B. `load_part_b()` trong file đó
+nay trả về bản của B; `scripts/ablation_sweep.py`, `scripts/demo_sweep.py` và `tests/test_part_c.py`
+còn import file này.
 
-## Dữ liệu giả cho A và D
-
-```python
-from ccpp.fake import fake_instance
-
-cells, instance = fake_instance(n_cells=8, seed=0)
-```
-
-## Ghép pipeline
+## Ví dụ
 
 ```python
-from ccpp.graph import build_instance, straight_line_transfer
-from ccpp.solve_exact import solve_held_karp
+from ccpp.decompose import decompose
+from ccpp.graph import build_instance
+from ccpp.io import load_polygon
+from ccpp.metrics import evaluate
+from ccpp.pipeline import assemble_path
+from ccpp.solve_heuristic import solve_gtsp
+from ccpp.sweep import cost_matrix, sweep_patterns
 
-patterns = sweep_patterns(decompose(polygon), spacing)   # B, C
-transfer = cost_matrix(polygon, patterns)                # C; tạm: straight_line_transfer(patterns)
-solution = solve_held_karp(build_instance(patterns, transfer))
+spacing = 3.0
+polygon = load_polygon("data/eth/epfl.json")
+patterns = sweep_patterns(decompose(polygon), spacing)
+instance = build_instance(patterns, cost_matrix(polygon, patterns))
+solution = solve_gtsp(instance, seed=0)
+path = assemble_path(polygon, instance, solution)
+print(evaluate(polygon, path, spacing, compute_time=0.0))
 ```
 
-`straight_line_transfer` bỏ qua lỗ, chỉ dùng tạm cho đến khi có `cost_matrix`.
+- Ô do `decompose` trả về đơn điệu theo x nhưng **không nhất thiết lồi**.
+- `solve_held_karp(instance)` cho lời giải tối ưu, chỉ dùng được tới khoảng 16 ô.
+- `straight_line_transfer(patterns)` bỏ qua lỗ, chỉ dùng cho dữ liệu giả (`ccpp.fake.fake_instance`).
 
-## Thí nghiệm của A
+## Dữ liệu
 
-```bash
-PYTHONPATH=src python3 scripts/optimality_gap.py
-```
+- `data/*.json`: đa giác nhỏ cho test và demo.
+- `data/eth/*.json`: ba đa giác chuyển từ `polygon_coverage_planning`; nguồn ghi trong trường `source`.
+- Đa giác ngẫu nhiên: `random_polygon(n_vertices, n_holes, seed)`.
 
-Ghi `results/optimality_gap_fake.csv` (dữ liệu giả; cột gap trống đến khi D cài solver).
+## Tái tạo kết quả
 
-## Thí nghiệm của B
+| Lệnh | Kết quả | Người |
+|---|---|---|
+| `uv run python scripts/optimality_gap.py` | `results/optimality_gap_fake.csv` (dữ liệu giả) | A |
+| `uv run python scripts/decompose_scaling.py` | `results/decompose_scaling.*`, `results/decompose_profile.txt` | B |
+| `uv run python scripts/decomposition_demo.py` | `results/decomposition_demo.gif`, `.pdf` | B |
+| `uv run python scripts/ablation_sweep.py` | `results/ablation_sweep.csv`, `results/ablation_sweep_summary.csv` | C |
+| `uv run python scripts/demo_sweep.py [đa_giác.json]` | `report/figures/{sweep_patterns,visibility,tour}.png` | C |
 
-```bash
-PYTHONPATH=src python3 scripts/decompose_scaling.py    # results/decompose_scaling.*, decompose_profile.txt
-PYTHONPATH=src python3 scripts/decomposition_demo.py   # results/decomposition_demo.gif, .pdf
-```
+Seed cố định trong script. Các cột thời gian chạy phụ thuộc máy.
 
-Ô trả về đơn điệu theo x nhưng **không nhất thiết lồi**.
+Chưa có: optimality gap trên đa giác thật, scaling của solver, ablation từng phép local search,
+so sánh với số liệu của Bähnemann và cộng sự.
 
 ## Báo cáo
 
@@ -101,6 +114,7 @@ hay chấp nhận lời giải chính xác bằng Held–Karp DP như hiện t�
 
 ## Nguồn và phần tự viết
 
+- `data/eth/*.json` chuyển từ các đa giác ví dụ của repo trên (GPL-3.0).
 - Mô hình thời gian bay (`segment_time` trong `src/ccpp/cost.py`) cùng `v_max = 3`, `a_max = 1`
   lấy theo repo trên; viết lại bằng Python, không chép mã.
 - Held–Karp, Noon–Bean, vét cạn, dựng đồ thị: tự viết theo tài liệu, không dùng mã tác giả
