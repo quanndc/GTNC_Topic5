@@ -3,10 +3,10 @@
 \begin{tabular}{p{1.8cm}p{4cm}p{3.6cm}p{2.4cm}r}\toprule
 Thành viên & Mã & Báo cáo & Video & \% \\ \midrule
 A: Quân & Interface, \texttt{graph.py}, \texttt{solve\_exact.py}, test, script gap &
-Định nghĩa, độ khó, Held--Karp, Noon--Bean, ghép báo cáo & \dots & \dots \\ \addlinespace
-B: Trung & \texttt{decompose.py}, test, scaling, demo & Mục phân rã & \dots & \dots \\ \addlinespace
-C: Kiên & \texttt{sweep.py}, \texttt{pipeline.py}, test, ablation, demo & Mục hướng quét, ma trận chi phí, ablation & \dots & \dots \\ \addlinespace
-D: Linh & \texttt{solve\_heuristic.py}, \texttt{metrics.py}, test, thực nghiệm & Heuristic, cài đặt số đo, thực nghiệm & \dots & \dots \\ \bottomrule
+Giới thiệu, định nghĩa, độ khó, Held--Karp, Noon--Bean, kết luận, ghép báo cáo & Trình bày phần A & 30 \\ \addlinespace
+B: Trung & \texttt{decompose.py}, test, scaling, demo & Mục phân rã & Trình bày phần B & $23\tfrac13$ \\ \addlinespace
+C: Kiên & \texttt{sweep.py}, \texttt{pipeline.py}, test, ablation, demo & Mục hướng quét, ma trận chi phí, ablation & Trình bày phần C & $23\tfrac13$ \\ \addlinespace
+D: Linh & \texttt{solve\_heuristic.py}, \texttt{metrics.py}, test, thực nghiệm & Heuristic, cài đặt số đo, thực nghiệm & Trình bày phần D & $23\tfrac13$ \\ \bottomrule
 \end{tabular}
 
 Mọi thành viên xác nhận tỉ lệ đóng góp: \dots
@@ -15,8 +15,8 @@ Mọi thành viên xác nhận tỉ lệ đóng góp: \dots
 % Mỗi thành viên bổ sung phần của mình. Chỉ ghi "đã kiểm tra" khi thực sự đã làm.
 Phần của A: dùng Claude (Claude Code) để dựng khung repo và interface, viết mã
 Held--Karp, vét cạn, Noon--Bean, dựng đồ thị, các kiểm thử, script đo thời gian và
-bản nháp các mục định nghĩa, độ khó, Held--Karp (gồm chứng minh và độ phức tạp), Noon--Bean
-và bảng phân công.
+bản nháp các mục định nghĩa, độ khó, Held--Karp (gồm chứng minh và độ phức tạp), Noon--Bean,
+giới thiệu, kết luận và bảng phân công.
 
 Phần của D: dùng Claude (Claude Code) để viết mã baseline nearest-neighbour + 2-opt,
 heuristic GTSP, các kiểm thử trong \texttt{tests/test\_part\_d.py} và bản nháp các mục

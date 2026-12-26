@@ -31,13 +31,13 @@ Bài tập lớn kéo dài 6–8 tuần kể từ khi công bố đề.
 
 ## Mã nguồn
 
-- [ ] Python 3.10+ hoặc C++17, một repo Git chung (nên dùng branch + pull request).
-- [ ] Được dùng thư viện hạ tầng (Shapely, CGAL, networkx, OR-Tools, LKH, solver MIP…), nhưng **lõi thuật toán phải tự cài**. Mã của tác giả chỉ để đối chiếu.
-- [ ] README chạy lại được toàn bộ kết quả.
+- [x] Python 3.10+ hoặc C++17, một repo Git chung (nên dùng branch + pull request).
+- [x] Được dùng thư viện hạ tầng (Shapely, CGAL, networkx, OR-Tools, LKH, solver MIP…), nhưng **lõi thuật toán phải tự cài**. Mã của tác giả chỉ để đối chiếu.
+- [x] README chạy lại được toàn bộ kết quả.
 - [ ] Có requirements / environment (hoặc CMakeLists), file config, script sinh bảng và đồ thị.
-- [ ] Seed cố định, unit test cho các thành phần lõi.
-- [ ] Code lấy từ repo công khai phải ghi nguồn, nêu rõ phần tự viết / sửa đổi.
-- [ ] So runtime giữa các ngôn ngữ khác nhau: nêu rõ và thêm đại lượng không phụ thuộc ngôn ngữ.
+- [x] Seed cố định, unit test cho các thành phần lõi.
+- [x] Code lấy từ repo công khai phải ghi nguồn, nêu rõ phần tự viết / sửa đổi.
+- [x] So runtime giữa các ngôn ngữ khác nhau: nêu rõ và thêm đại lượng không phụ thuộc ngôn ngữ.
 
 ## Dùng công cụ AI
 
@@ -48,15 +48,15 @@ Bài tập lớn kéo dài 6–8 tuần kể từ khi công bố đề.
 
 **1. Báo cáo PDF** (khuyến khích LaTeX, không giới hạn số trang):
 
-- [ ] Introduction
-- [ ] Problem formulation & complexity
-- [ ] Algorithms
-- [ ] Algorithm analysis
-- [ ] Experiments
+- [x] Introduction
+- [x] Problem formulation & complexity
+- [x] Algorithms
+- [x] Algorithm analysis
+- [x] Experiments
 - [ ] Extensions / improvements (khuyến khích)
-- [ ] Conclusion & limitations
-- [ ] References
-- [ ] Phụ lục: bảng phân công theo mã / báo cáo / video, người phụ trách chính từng mục, % đóng góp được mọi người xác nhận, khai báo AI
+- [x] Conclusion & limitations
+- [x] References
+- [x] Phụ lục: bảng phân công theo mã / báo cáo / video, người phụ trách chính từng mục, % đóng góp được mọi người xác nhận, khai báo AI
 
 **2. Video 20–25 phút**
 
@@ -91,9 +91,9 @@ Chỉ chấm trên sản phẩm nộp, không thuyết trình trực tiếp.
 ## Việc nhóm cần chốt (ghi chú nội bộ, không thuộc tài liệu gốc)
 
 - [ ] Ngày thi cuối kỳ là ngày nào? Mốc 25/12 trên bảng công việc có còn kịp không?
-- [ ] Ai viết Introduction, tổng quan hướng tiếp cận, Conclusion & limitations?
+- [x] Ai viết Introduction, tổng quan hướng tiếp cận, Conclusion & limitations?
 - [ ] Ai làm demo animation?
-- [ ] Ai chuyển dữ liệu của `polygon_coverage_planning` vào benchmark? (đề chủ đề 5 có yêu cầu)
+- [x] Ai chuyển dữ liệu của `polygon_coverage_planning` vào benchmark? (đề chủ đề 5 có yêu cầu)
 - [ ] Chọn hướng mở rộng nào, ai làm?
 - [ ] Xác nhận các quyết định tạm ở cuối README (ngôn ngữ, chi phí, tour kín, interface).
 - [ ] Hỏi giảng viên: "lower bound (Held–Karp / ILP)" có chấp nhận lời giải chính xác bằng DP không?

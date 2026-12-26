@@ -1,0 +1,650 @@
+% Slide thuyết trình (Beamer, 16:9). Trên Overleaf: Compiler = pdfLaTeX, Main document = slides.tex.
+% Dùng chung hình với báo cáo: figures/, Images/ và results/ (results/ đặt cạnh slides.tex hoặc ở thư mục cha đều được).
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T5]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\fi
+\usepackage{amsmath,amssymb,array,booktabs,graphicx,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\graphicspath{{figures/}{Images/}{results/}{../results/}}
+
+% ---------- Giao diện ----------
+\definecolor{bkblue}{RGB}{3,43,145}
+\definecolor{bklight}{RGB}{20,136,219}
+\definecolor{accent}{RGB}{201,72,15}
+\definecolor{soft}{RGB}{238,243,250}
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{structure}{fg=bkblue}
+\setbeamercolor{frametitle}{fg=bkblue}
+\setbeamercolor{block title}{bg=bkblue,fg=white}
+\setbeamercolor{block body}{bg=soft}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamerfont{block title}{size=\normalsize,series=\bfseries}
+\setbeamersize{text margin left=9mm,text margin right=9mm}
+\setbeamertemplate{frametitle}{\vskip2mm\begin{beamercolorbox}[wd=\paperwidth,leftskip=9mm,rightskip=9mm]{frametitle}%
+  \usebeamerfont{frametitle}\insertframetitle\end{beamercolorbox}}
+\setbeamertemplate{itemize item}{\color{bklight}\textbullet}
+\setbeamertemplate{itemize subitem}{\color{bklight}--}
+\newcommand{\hl}[1]{\textcolor{accent}{\textbf{#1}}}
+
+% Tên người trình bày hiện ở chân mọi slide. Đổi bằng \presenter{...} giữa các phần.
+\newcommand{\presentername}{}
+\newcommand{\presenter}[1]{\gdef\presentername{#1}}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox to \paperwidth{\hspace{9mm}\footnotesize
+  \textcolor{bkblue}{\textbf{\presentername}}\hfill
+  \textcolor{gray}{CCPP như bài toán GTSP\quad\insertframenumber/\inserttotalframenumber}\hspace{9mm}}\vspace{3mm}}
+
+% Slide mở đầu mỗi phần: \partslide{Tên phần}{Người trình bày}
+\newcommand{\partslide}[2]{\presenter{#2}%
+  \begin{frame}[plain]\centering\vfill
+  {\usebeamerfont{frametitle}\Huge\color{bkblue}#1\par}\bigskip
+  {\Large\color{accent}#2\par}\vfill\end{frame}}
+
+\begin{document}
+
+% ---------- Mở đầu ----------
+\begin{frame}[plain]\centering
+\includegraphics[height=16mm]{bachkhoa_logo.png}\par\medskip
+{\small Trường Đại học Bách khoa, ĐHQG TP. Hồ Chí Minh\\ Khoa Khoa học và Kỹ thuật Máy tính\par}\bigskip
+{\LARGE\bfseries\color{bkblue} Boustrophedon decomposition\\ và CCPP như bài toán GTSP\par}\medskip
+{Thuật toán nâng cao -- Bài tập lớn, Chủ đề 5\par}\bigskip
+\small
+\begin{tabular}{ll}
+Trần Minh Quân (A) -- 2670356 & Nguyễn Trung Kiên (C) -- 2670314\\
+Trung (B) -- \dots & Vũ Nguyễn Mai Linh (D) -- 2670319
+\end{tabular}\par\medskip
+Giảng viên hướng dẫn: Lê Hồng Trang
+\end{frame}
+
+\presenter{Trần Minh Quân}
+\begin{frame}{Nội dung}
+\begin{tabular}{@{}lll@{}}\toprule
+Phần & Nội dung & Trình bày\\ \midrule
+A & Bài toán, mô hình E-GTSP, lời giải chính xác & Trần Minh Quân\\
+B & Phân rã boustrophedon & Trung\\
+C & Hướng quét, zig-zag, ma trận chi phí & Nguyễn Trung Kiên\\
+D & Heuristic và thực nghiệm & Vũ Nguyễn Mai Linh\\
+ & Kết luận và hạn chế & Trần Minh Quân\\ \bottomrule
+\end{tabular}
+\end{frame}
+
+% ---------- Phần A (khoảng 7-8 phút) ----------
+\partslide{Bài toán và lời giải chính xác}{Trần Minh Quân}
+
+\begin{frame}{Bài toán: phủ vùng có vật cản nhanh nhất}
+\begin{columns}[c,onlytextwidth]
+\column{.5\textwidth}
+\textbf{Vào}
+\begin{itemize}
+ \item đa giác $P$ có lỗ $H_1,\dots,H_h$, tổng $n$ đỉnh
+ \item bề rộng vệt quét $w$
+\end{itemize}
+\textbf{Ra}
+\begin{itemize}
+ \item đường bay kín trong vùng tự do $F=P\setminus\bigcup_i\operatorname{int}(H_i)$
+\end{itemize}
+\textbf{Mục tiêu}
+\begin{itemize}
+ \item phủ $F$ với \hl{thời gian bay} nhỏ nhất
+ \item robot dừng ở mỗi đỉnh, nên mỗi lần quay đều tốn thời gian
+\end{itemize}
+\column{.47\textwidth}\centering
+\begin{tikzpicture}[scale=1.0]
+\newcommand{\vung}{(0,0)--(5.6,.2)--(6,3.4)--(2.8,4)--(.1,3.5)--cycle}
+\newcommand{\duong}{(.45,.3)--(.45,3.25)--(.9,3.35)--(.9,.3)--(1.35,.3)--(1.35,3.45)--(1.8,3.5)--(1.8,.33)}
+\fill[soft]\vung;
+\begin{scope}\clip\vung;
+\draw[bklight,opacity=.3,line width=4.5mm,line cap=round,line join=round]\duong;\end{scope}
+\draw[bkblue,thick]\vung;
+\draw[bkblue,thick,->,>=Stealth]\duong;
+\fill[gray!70,draw=black](2.7,1.3)--(4.1,1.1)--(4.4,2.4)--(3,2.7)--cycle;
+\node[white]at(3.55,1.9){$H_1$};
+\node[bkblue]at(5.3,3){$P$};\node at(5.1,.75){$F$};
+\draw[<->,accent,thick](1.575,-.25)--(2.025,-.25);\node[accent,below]at(1.8,-.25){$w$};
+\draw[accent,densely dotted](1.575,-.25)--(1.575,.4)(2.025,-.25)--(2.025,.4);
+\end{tikzpicture}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Quy trình: từ đa giác đến đường bay}
+\centering
+\begin{tikzpicture}[node distance=6mm,>=Stealth,
+ box/.style={draw=bkblue,fill=soft,rounded corners,align=center,minimum height=17mm,text width=27mm,font=\small}]
+\node[box](a){\textbf{Phân rã}\\ chia $F$ thành\\ các ô $C_1,\dots,C_m$};
+\node[box,right=of a](b){\textbf{Phương án quét}\\ mỗi ô $C_i$ có\\ tập $V_i$};
+\node[box,right=of b](c){\textbf{Ma trận chi phí}\\ $d(u,v)$ tránh\\ vật cản};
+\node[box,right=of c](d){\textbf{E-GTSP}\\ chọn thứ tự và\\ phương án};
+\draw[->,thick](a)--(b);\draw[->,thick](b)--(c);\draw[->,thick](c)--(d);
+\node[below=2mm of a,font=\small]{Phần B};
+\node[below=2mm of b,font=\small]{Phần C};
+\node[below=2mm of c,font=\small]{Phần C};
+\node[below=2mm of d,font=\small]{Phần A, D};
+\end{tikzpicture}
+\par\bigskip\raggedright
+\begin{itemize}
+ \item Mỗi ô không còn lỗ, nên quét được bằng đường zig-zag.
+ \item Một \textbf{phương án quét} gồm hướng quét, điểm vào và điểm ra.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Vì sao phải chọn thứ tự và cách quét cùng lúc?}
+\centering
+\begin{tikzpicture}[>=Stealth,scale=1.12]
+\newcommand{\oA}{\fill[soft](0,0)rectangle(2,2);\draw[gray](0,0)rectangle(2,2);
+ \fill[soft](2.4,0)rectangle(4.4,2);\draw[gray](2.4,0)rectangle(4.4,2);
+ \node[gray]at(.25,2.2){$C_1$};\node[gray]at(4.15,2.2){$C_2$};
+ \draw[bkblue,thick](.35,.2)--(.35,1.8)--(1,1.8)--(1,.2)--(1.65,.2)--(1.65,1.8);
+ \fill[bkblue](.35,.2)circle(2pt);}
+\begin{scope}\oA
+ \draw[bkblue,thick](2.75,.2)--(2.75,1.8)--(3.4,1.8)--(3.4,.2)--(4.05,.2)--(4.05,1.8);
+ \draw[accent,very thick,->](1.65,1.8)--(2.72,.24);
+ \node[align=center]at(2.2,-.5){Vào $C_2$ từ dưới: \hl{đường nối dài}};\end{scope}
+\begin{scope}[xshift=6cm]\oA
+ \draw[bkblue,thick](2.75,1.8)--(2.75,.2)--(3.4,.2)--(3.4,1.8)--(4.05,1.8)--(4.05,.2);
+ \draw[accent,very thick,->](1.65,1.8)--(2.72,1.8);
+ \node[align=center]at(2.2,-.5){Vào $C_2$ từ trên: \hl{đường nối ngắn}};\end{scope}
+\end{tikzpicture}
+\par\medskip\raggedright
+\begin{itemize}
+ \item Chi phí quét trong $C_2$ như nhau, nhưng chi phí nối khác hẳn.
+ \item Đổi điểm vào thì điểm ra cũng đổi, nên ảnh hưởng tiếp đến ô sau.
+ \item Tối ưu riêng từng ô \hl{không đủ}: phải chọn thứ tự ô và cách quét cùng lúc.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Các hướng tiếp cận}
+\small
+\begin{tabular}{@{}>{\raggedright}p{36mm}>{\raggedright}p{47mm}>{\raggedright\arraybackslash}p{48mm}@{}}\toprule
+Hướng & Ưu điểm & Hạn chế\\ \midrule
+Lưới, cây khung & Đơn giản, chạy được trực tuyến & Biên xiên bị xấp xỉ theo ô lưới\\ \addlinespace
+Phân rã hình thang & Chính xác, dễ cài & Nhiều ô hẹp, nhiều lần chuyển ô\\ \addlinespace
+Boustrophedon & Ít ô hơn, vẫn quét được zig-zag & Bản gốc không tối ưu thứ tự ô\\ \addlinespace
+\textbf{Boustrophedon\\ + E-GTSP} & Chọn đồng thời thứ tự, hướng, điểm vào/ra & Phải giải bài toán NP-khó\\ \bottomrule
+\end{tabular}
+\par\bigskip\normalsize
+Nhóm theo hướng cuối, của Bähnemann và cộng sự (FSR 2019).
+\end{frame}
+
+\begin{frame}{Mô hình E-GTSP: chọn đúng một đỉnh trong mỗi cụm}
+\small
+\begin{columns}[c,onlytextwidth]
+\column{.55\textwidth}
+\begin{itemize}
+ \item Mỗi ô là một \textbf{cụm} $V_i$.
+ \item Mỗi phương án quét là một \textbf{đỉnh} $v$, có chi phí quét $c(v)$.
+ \item $d(u,v)$: chi phí bay từ điểm ra của $u$ đến điểm vào của $v$. \hl{Không đối xứng.}
+\end{itemize}
+\begin{block}{Bài toán}
+Tìm chu trình $(v_1,\dots,v_m)$, mỗi cụm đúng một đỉnh, cực tiểu
+\[ \sum_{k=1}^{m}\bigl(d(v_k,v_{k+1})+c(v_{k+1})\bigr),\quad v_{m+1}=v_1. \]
+\end{block}
+\column{.42\textwidth}\centering
+\begin{tikzpicture}[>=Stealth,n/.style={circle,draw=gray,fill=white,minimum size=4mm,inner sep=0pt},
+ c/.style={n,draw=accent,fill=accent!25,very thick},scale=.95]
+\foreach \x/\y/\t in {0/0/1,3.4/0/2,3.4/-2.9/3,0/-2.9/4}{
+ \draw[bkblue,fill=soft,rounded corners=3mm](\x-.85,\y-.75)rectangle(\x+.85,\y+.75);
+ \node[bkblue,font=\small]at(\x,\y+1){\ifnum\t<3 $V_\t$\fi};
+ \node[bkblue,font=\small]at(\x,\y-1){\ifnum\t>2 $V_\t$\fi};}
+\node[n]at(-.45,.35){};\node[c](a)at(.45,.35){};\node[n]at(-.45,-.35){};\node[n]at(.45,-.35){};
+\node[n]at(2.95,.35){};\node[n]at(3.85,.35){};\node[n]at(2.95,-.35){};\node[c](b)at(3.85,-.35){};
+\node[c](d)at(2.95,-2.55){};\node[n]at(3.85,-2.55){};\node[n]at(2.95,-3.25){};\node[n]at(3.85,-3.25){};
+\node[n]at(-.45,-2.55){};\node[n]at(.45,-2.55){};\node[c](e)at(.45,-3.25){};\node[n]at(-.45,-3.25){};
+\draw[->,accent,very thick](a)to[bend left=12](b);\draw[->,accent,very thick](b)to[bend left=12](d);
+\draw[->,accent,very thick](d)to[bend left=12](e);\draw[->,accent,very thick](e)to[bend left=8](a);
+\end{tikzpicture}
+\end{columns}
+\smallskip
+\textbf{NP-khó:} nếu mỗi cụm chỉ có một đỉnh và $c\equiv0$ thì E-GTSP chính là TSP.
+\end{frame}
+
+\begin{frame}{Held--Karp trên cụm: quy hoạch động theo tập cụm đã thăm}
+\centering
+\begin{tikzpicture}[>=Stealth,n/.style={circle,draw=bkblue,fill=white,minimum size=7mm,inner sep=0pt},font=\small]
+\draw[gray,dashed,fill=soft,rounded corners=4mm](1.3,-.85)rectangle(6.5,.85);
+\node[n,fill=accent!25,draw=accent](s)at(0,0){$s$};
+\node[n](x)at(2.1,.25){};\node[n](y)at(3.8,-.25){};\node[n](u)at(5.7,.1){$u$};\node[n,fill=accent!25,draw=accent](v)at(8.6,0){$v$};
+\draw[->](s)--(x);\draw[->](x)--(y);\draw[->](y)--(u);
+\draw[->,accent,very thick](u)--node[above]{$w(u,v)$}(v);
+\node[below]at(3.9,-.85){đã thăm mọi cụm trong $S\setminus\{j\}$: tốn $D[S\setminus\{j\}][u]$};
+\node[right=2mm of v]{$v\in V_j$};\node[below=1mm of s]{gốc};
+\end{tikzpicture}
+\par\raggedright\small
+$D[S][v]$: chi phí nhỏ nhất đi từ $s$, qua đúng một đỉnh của mỗi cụm trong $S$, kết thúc tại $v\in V_j$.
+Đặt $w(u,v)=d(u,v)+c(v)$.
+\begin{block}{Công thức}
+\vspace{-3mm}
+\begin{align*}
+D[\{j\}][v]&=w(s,v), &
+D[S][v]&=\min_{i\in S\setminus\{j\}}\ \min_{u\in V_i}\ D[S\setminus\{j\}][u]+w(u,v)
+\end{align*}
+\end{block}
+Đóng chu trình: $\min_s\min_u D[R][u]+w(u,s)$, với $R$ là mọi cụm khác cụm gốc.
+Lấy \textbf{cụm nhỏ nhất làm gốc} để thử ít đỉnh $s$ nhất.
+\end{frame}
+
+\begin{frame}{Ví dụ: 3 cụm $\{s\}$, $B=\{b_1,b_2\}$, $C=\{c_1,c_2\}$}
+\begin{columns}[c,onlytextwidth]
+\column{.37\textwidth}\centering
+\begin{tikzpicture}[scale=.9,>=Stealth,n/.style={circle,draw=bkblue,fill=white,minimum size=7mm,inner sep=0pt},font=\small]
+\draw[gray,dashed,fill=soft,rounded corners=3mm](1.4,.35)rectangle(4.2,1.65);
+\draw[gray,dashed,fill=soft,rounded corners=3mm](1.4,-1.65)rectangle(4.2,-.35);
+\node[bkblue]at(4.5,1){$B$};\node[bkblue]at(4.5,-1){$C$};
+\node[n](s)at(0,0){$s$};\node[n](b1)at(2,1){$b_1$};\node[n](b2)at(3.6,1){$b_2$};
+\node[n](c1)at(3.6,-1){$c_1$};\node[n](c2)at(2,-1){$c_2$};
+\draw[->,gray,dashed,thick](s)to[bend left=8]node[above]{2}(b1);
+\draw[->,gray,dashed,thick](b1)--node[left]{6}(c2);
+\draw[->,gray,dashed,thick](c2)to[bend left=8]node[below]{6}(s);
+\draw[->,accent,very thick](s)to[out=80,in=120,looseness=1.15]node[above]{5}(b2);
+\draw[->,accent,very thick](b2)--node[right]{1}(c1);
+\draw[->,accent,very thick](c1)to[out=-120,in=-80,looseness=1.15]node[below]{2}(s);
+\end{tikzpicture}
+\column{.61\textwidth}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}\toprule
+Tập $S$ & Tính & Kết quả\\ \midrule
+$\{B\}$ & $w(s,b_1),\ w(s,b_2)$ & $b_1{:}\,2,\quad b_2{:}\,5$\\
+$\{C\}$ & $w(s,c_1),\ w(s,c_2)$ & $c_1{:}\,6,\quad c_2{:}\,4$\\ \addlinespace
+$\{B,C\}$, tới $c_1$ & $\min(2+7,\ \mathbf{5+1})$ & \hl{6} (từ $b_2$)\\
+$\{B,C\}$, tới $c_2$ & $\min(2+6,\ 5+3)$ & 8\\
+$\{B,C\}$, tới $b_1$ & $\min(6+4,\ 4+3)$ & 7\\
+$\{B,C\}$, tới $b_2$ & $\min(6+5,\ 4+6)$ & 10\\ \addlinespace
+Về $s$ & $\min(\mathbf{6+2},\ 8+6,\ 7+5,\ 10+4)$ & \hl{8}\\ \bottomrule
+\end{tabular}
+\end{columns}
+\smallskip
+{\footnotesize Các cung còn lại: $w(s,c_1)=6$, $w(s,c_2)=4$, $w(b_1,c_1)=7$, $w(b_2,c_2)=3$, $w(c_1,b_1)=4$, $w(c_1,b_2)=5$,
+$w(c_2,b_1)=3$, $w(c_2,b_2)=6$, $w(b_1,s)=5$, $w(b_2,s)=4$.\par}
+\smallskip\small
+\begin{itemize}
+ \item Tối ưu (cam): $s\to b_2\to c_1\to s$, chi phí $5+1+2=\mathbf{8}$.
+ \item Luôn đi tới đỉnh gần nhất (xám): $s\to b_1\to c_2\to s$, chi phí $2+6+6=\mathbf{14}$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Vì sao Held--Karp đúng?}
+\textbf{Bất biến:} $D[S][v]$ đúng bằng chi phí nhỏ nhất theo định nghĩa. Quy nạp theo $|S|$.
+\begin{itemize}
+ \item $|S|=1$: chỉ có một đường, là cung $s\to v$.
+ \item $|S|>1$, \textbf{chiều $\ge$}: mọi đường tới $v$ có đỉnh áp chót $u\in V_i$. Phần tới $u$ tốn ít nhất
+ $D[S\setminus\{j\}][u]$, nên cả đường tốn ít nhất vế phải.
+ \item $|S|>1$, \textbf{chiều $\le$}: nối đường tối ưu tới $u$ với cung $u\to v$ được một đường hợp lệ đạt đúng giá trị đó.
+\end{itemize}
+\medskip
+\textbf{Tối ưu:} mọi chu trình đi qua cụm gốc đúng một lần, tại một đỉnh $s$ nào đó. Thử mọi $s$ và mọi
+đỉnh cuối $u$ nên không bỏ sót chu trình nào.
+\par\medskip
+\textbf{Dừng:} mỗi tập chỉ phụ thuộc các tập nhỏ hơn, và số tập hữu hạn.
+\par\medskip
+\textbf{Kiểm chứng:} khớp với vét cạn trên các thể hiện ngẫu nhiên bất đối xứng.
+\end{frame}
+
+\begin{frame}{Độ phức tạp: tăng theo hàm mũ của số ô}
+\begin{columns}[c,onlytextwidth]
+\column{.55\textwidth}
+Đặt $r=m-1$, $|V_i|\le k$. Với một gốc $s$:
+\[ k^2\sum_{\ell=1}^{r-1}\binom r\ell(r-\ell)\,\ell=k^2r(r-1)2^{r-2} \]
+\begin{itemize}
+ \item Nhân với tối đa $k$ đỉnh gốc: \hl{$O(k^3m^22^m)$}.
+ \item Bộ nhớ: $O(2^mmk)$.
+ \item Khi $k=1$: trở về Held--Karp cho TSP, $O(m^22^m)$.
+\end{itemize}
+\medskip
+Cài đặt giới hạn $m\le16$. Đa giác lớn hơn cần \textbf{heuristic} (phần D).
+\column{.42\textwidth}\centering\small
+\begin{tikzpicture}[x=4.5mm,y=9mm]
+\draw[->,gray](3,-3.6)--(13.4,-3.6)node[below left,yshift=-4mm,black]{số ô $m$};
+\draw[->,gray](3,-3.6)--(3,.7)node[above,black]{thời gian (s)};
+\foreach \y/\l in {-3/0{,}001,-2/0{,}01,-1/0{,}1,0/1}{\draw[gray!35](3,\y)--(13,\y);\node[left]at(3,\y){$\l$};}
+\foreach \x in {4,6,8,10,12}{\node[below]at(\x,-3.6){\x};}
+\draw[bkblue,very thick](4,-3.40)--(6,-2.40)--(8,-1.52)--(10,-.63)--(12,.09);
+\foreach \x/\y in {4/-3.40,6/-2.40,8/-1.52,10/-.63,12/.09}{\fill[accent](\x,\y)circle(2pt);}
+\end{tikzpicture}\par
+{\footnotesize Dữ liệu giả, 8 phương án mỗi ô (trục log)}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Biến đổi Noon--Bean: đưa E-GTSP về ATSP}
+\begin{columns}[c,onlytextwidth]
+\column{.5\textwidth}
+\begin{itemize}
+ \item Trong mỗi cụm: xếp đỉnh thành vòng có hướng, cung chi phí $0$.
+ \item Cung ra khỏi cụm được \textbf{dời về đỉnh đứng trước}: $\mathrm{pr}(u)\to v$ có chi phí $w(u,v)+M$.
+ \item $M$ lớn hơn chi phí mọi chu trình E-GTSP.
+\end{itemize}
+\begin{block}{Mệnh đề}
+$\mathrm{OPT}_{\text{E-GTSP}}=\mathrm{OPT}_{\text{ATSP}}-mM$
+\end{block}
+\column{.48\textwidth}\centering
+\begin{tikzpicture}[>=Stealth,v/.style={circle,draw=bkblue,fill=white,minimum size=8mm,inner sep=0pt,font=\small},font=\small]
+\draw[gray,dashed,fill=soft,rounded corners=3mm](-1.15,-1.25)rectangle(1.15,1.45);
+\draw[gray,dashed,fill=soft,rounded corners=3mm](2.55,-1.25)rectangle(4.85,1.45);
+\node[v](p)at(0,.85){$\mathrm{pr}(u)$};\node[v,fill=accent!25](u)at(-.6,-.6){$u$};\node[v](x)at(.6,-.6){$x$};
+\node[v,fill=accent!25](a)at(3.7,.85){$v$};\node[v](b)at(3.1,-.6){};\node[v](c)at(4.3,-.6){};
+\draw[->,gray](p)to[bend right=15](u);
+\draw[->,very thick,accent](u)to[bend right=15]node[below]{0}(x);\draw[->,very thick,accent](x)to[bend right=15]node[right]{0}(p);
+\draw[->,gray](a)to[bend right=15](b);\draw[->,gray](b)to[bend right=15](c);\draw[->,gray](c)to[bend right=15](a);
+\draw[->,very thick,accent](p)to[bend left=28]node[above]{$w(u,v)+M$}(a);
+\draw[->,very thick,accent](-1.75,-1.6)node[below right,xshift=-3mm,black]{vào tại $u$, đi hết vòng, ra tại $\mathrm{pr}(u)$}--(u);
+\end{tikzpicture}
+\end{columns}
+\medskip
+\textbf{Ý chứng minh:} phải rời mỗi cụm ít nhất một lần, nên có ít nhất $m$ cung liên cụm. Dùng từ $m+1$ cung thì
+tốn ít nhất $(m+1)M$, không thể tối ưu. Vậy mỗi cụm được thăm \textbf{liền một mạch}, và chi phí ứng đúng với đỉnh vào $u$.
+\end{frame}
+
+% ---------- Phần B (khoảng 5 phút) ----------
+\partslide{Phân rã boustrophedon}{Trung}
+
+\begin{frame}{Ý tưởng: quét một đường thẳng đứng từ trái sang phải}
+\begin{columns}[c,onlytextwidth]
+\column{.45\textwidth}
+\begin{itemize}
+ \item Trên đường quét, vùng tự do là các khoảng rời nhau.
+ \item Khoảng chỉ co giãn: \textbf{giữ nguyên ô}.
+ \item Khoảng tách, nhập, xuất hiện hay biến mất: \hl{đóng ô cũ, mở ô mới}.
+ \item Gộp các hình thang liền nhau, nên ít ô hơn phân rã hình thang.
+\end{itemize}
+\column{.53\textwidth}\centering
+% Khi quay video, mở results/decomposition_demo.gif để thấy đường quét chạy.
+\includegraphics[width=\linewidth,height=.62\textheight,keepaspectratio]{decomposition_demo.pdf}\par
+{\small $h=3$ lỗ lồi: $3h+1=10$ ô}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Thuật toán}
+Trạng thái $L$: danh sách các cạnh đang cắt đường quét, xếp từ dưới lên.\\
+Khoảng tự do thứ $k$ nằm giữa $L[2k]$ và $L[2k+1]$ (quy tắc chẵn--lẻ).
+\begin{block}{Với mỗi hoành độ sự kiện $X$, theo thứ tự tăng dần}
+\begin{enumerate}
+ \item Tìm trong $L$ các khoảng mà sự kiện chạm tới (tìm kiếm nhị phân).
+ \item Xóa cạnh kết thúc, chèn cạnh bắt đầu.
+ \item So khớp khoảng cũ với khoảng mới theo độ chồng tại $X$:
+ \textbf{một-một} thì kéo dài ô, còn lại thì đóng ô cũ và mở ô mới.
+\end{enumerate}
+\end{block}
+\begin{itemize}
+ \item Gom mọi sự kiện cùng $X$ rồi mới so khớp, nên xử lý được đỉnh trùng hoành độ và cạnh đứng.
+ \item Không cần giả thiết vị trí tổng quát như bài của Choset và Pignon.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Tính đúng và số ô}
+\begin{block}{Mệnh đề}
+Các ô có phần trong rời nhau, hợp bằng $F$, và mỗi ô đơn điệu theo $x$.
+\end{block}
+\textbf{Ý chứng minh}
+\begin{itemize}
+ \item Giữa hai sự kiện liên tiếp, thứ tự trong $L$ không đổi, nên phần tự do là các hình thang giữa $L[2k]$ và $L[2k+1]$.
+ \item \textbf{Bất biến:} mỗi khoảng bên phải $X$ thuộc đúng một ô đang mở. Vậy mỗi hình thang thuộc đúng một ô.
+ \item Ô chỉ kéo dài qua quan hệ một-một, nên tại mỗi $x$ ô là một đoạn thẳng.
+\end{itemize}
+\medskip
+\textbf{Số ô:} $m\le\frac32n$. Với $h$ lỗ lồi trong hình chữ nhật, không trùng hoành độ: $m=3h+1$.
+\par\medskip
+\hl{Lưu ý:} ô đơn điệu theo $x$ nhưng không nhất thiết lồi.
+\end{frame}
+
+\begin{frame}{Độ phức tạp: $O(n\log n)$ phép so sánh}
+\centering
+\includegraphics[width=.92\linewidth,height=.5\textheight,keepaspectratio]{decompose_scaling.pdf}
+\par\raggedright\small
+\begin{itemize}
+ \item Sắp xếp sự kiện $O(n\log n)$; mỗi cạnh được chèn và xóa một lần, mỗi lần $O(\log n)$ phép so sánh.
+ \item Đo tới $n=51\,200$: độ dốc log--log $1{,}11$; $n\log n$ trên cùng dải là khoảng $1{,}14$.
+ \item $L$ là \texttt{list} của Python, chèn còn phải dời bộ nhớ, nên xấu nhất theo lý thuyết là $O(n^2)$.
+\end{itemize}
+\end{frame}
+
+% ---------- Phần C (khoảng 5 phút) ----------
+\partslide{Hướng quét và ma trận chi phí}{Nguyễn Trung Kiên}
+
+\begin{frame}{Chọn hướng quét theo bề rộng của ô}
+\begin{itemize}
+ \item Quét theo hướng có bề cao vuông góc $h$ cần $\lceil h/w\rceil$ lượt. Ít lượt thì ít lần quay.
+ \item Tổng độ dài các lượt gần như không đổi, nên hướng có $h$ nhỏ nhất thường rẻ nhất.
+\end{itemize}
+\begin{block}{Mệnh đề (Houle, Toussaint)}
+Bề rộng nhỏ nhất của đa giác lồi đạt được khi một trong hai đường kẹp chứa một cạnh.
+\end{block}
+\begin{itemize}
+ \item \textbf{Rotating calipers:} dựng bao lồi $O(n\log n)$, sau đó đỉnh đối diện chỉ tiến một chiều nên tốn $O(n)$.
+ \item Ô không lồi: chỉ giữ hướng cạnh mà mọi đường quét cắt ô thành \textbf{một đoạn}.
+ \item Mọi ô của phân rã boustrophedon có ít nhất một hướng cạnh như vậy.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Mỗi hướng cho bốn phương án vào/ra}
+\centering
+\includegraphics[width=\linewidth,height=.66\textheight,keepaspectratio]{sweep_patterns.png}
+\par\smallskip\small
+Lượt đầu sang phải hoặc trái, đi xuôi hoặc ngược: chi phí quét gần bằng nhau, \hl{điểm vào và ra khác nhau}.
+\end{frame}
+
+\begin{frame}{Khi nào zig-zag phủ kín ô?}
+\begin{block}{Mệnh đề (điều kiện đủ)}
+Gọi $\sigma$ là $\sin$ của góc nhỏ nhất giữa đường quét và các cạnh bên.
+Nếu $\sigma>0$ và khoảng cách lượt $s\le\sigma w$ thì zig-zag phủ kín ô.
+\end{block}
+\begin{itemize}
+ \item Điểm có hình chiếu nằm trên lượt gần nhất: cách lượt đó không quá $s/2\le w/2$.
+ \item Điểm nằm ngoài đầu lượt: đi dọc biên tới đầu mút, dài không quá $\dfrac{s/2}{\sigma}\le\dfrac w2$.
+\end{itemize}
+\medskip
+\textbf{Khoảng cách thông thường $s\le w$:} với cạnh xiên có thể sót, nhưng diện tích sót của mỗi ô không quá
+$\frac w2\sum_i L_i\cos\varphi_i$.
+\par\medskip
+\textbf{Thực nghiệm:} phủ trung bình $99{,}87\%$. Chia dày để phủ kín làm thời gian bay \hl{tăng $130\%$}.
+\end{frame}
+
+\begin{frame}{Đường nối tránh vật cản: đồ thị nhìn thấy}
+\begin{columns}[c,onlytextwidth]
+\column{.53\textwidth}
+\begin{itemize}
+ \item Đường ngắn nhất chỉ gãy tại \textbf{đỉnh lõm} của $F$.
+ \item Hai đỉnh nối nhau nếu đoạn thẳng giữa chúng nằm trong $F$.
+ \item Trọng số là thời gian bay. Floyd--Warshall chạy một lần: $O(\rho^3)$, $\rho$ là số đỉnh lõm.
+\end{itemize}
+\[ d(a,b)=\min\Bigl\{t(a,b),\,\min_{i,j}t(a,i)+D_{ij}+t(j,b)\Bigr\} \]
+\begin{itemize}
+ \item \textbf{Giới hạn:} nhanh nhất trong các đường chỉ gãy tại đỉnh lõm, chưa chắc nhanh nhất tuyệt đối.
+\end{itemize}
+\column{.45\textwidth}\centering
+\includegraphics[width=\linewidth,height=.7\textheight,keepaspectratio]{visibility.png}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Điểm vào/ra quan trọng hơn hướng quét}
+\centering
+\begin{tabular}{lrrr}\toprule
+Tập phương án (43 đa giác) & Số đỉnh TB & Thời gian bay tăng & Số lần quay\\ \midrule
+Một hướng chung, 1 điểm vào & 13{,}8 & \hl{5{,}96\%} & 188\\
+Một hướng chung, 4 phương án & 48{,}3 & 0{,}45\% & 185\\
+1 hướng tốt nhất mỗi ô & 48{,}3 & 0{,}16\% & 183\\
+2 hướng tốt nhất mỗi ô & 103{,}3 & 0{,}03\% & 183\\
+Mọi hướng hợp lệ (mốc) & 187{,}2 & 0 & 183\\ \bottomrule
+\end{tabular}
+\par\bigskip\raggedright
+\begin{itemize}
+ \item Thêm ba phương án vào/ra giảm phần chênh từ $6{,}0\%$ xuống $0{,}5\%$.
+ \item Hai hướng tốt nhất là đủ trên dữ liệu này, với số đỉnh ít hơn khoảng $45\%$.
+\end{itemize}
+\end{frame}
+
+% ---------- Phần D (khoảng 6 phút) ----------
+\partslide{Heuristic và thực nghiệm}{Vũ Nguyễn Mai Linh}
+
+\begin{frame}{Hai thuật toán được so sánh}
+\begin{columns}[t,onlytextwidth]
+\column{.47\textwidth}
+\begin{block}{Baseline}
+\begin{enumerate}
+ \item Mỗi ô cố định phương án có $c(v)$ nhỏ nhất.
+ \item Dựng tour bằng nearest-neighbour.
+ \item Cải thiện bằng 2-opt.
+\end{enumerate}
+Không xét đường nối khi chọn cách quét.
+\end{block}
+\column{.47\textwidth}
+\begin{block}{Heuristic GTSP}
+\begin{enumerate}
+ \item Greedy trên \textbf{mọi} phương án, chọn cả thứ tự lẫn cách quét.
+ \item Local search với ba phép.
+ \item Chạy lại từ 10 điểm xuất phát, giữ tour tốt nhất.
+\end{enumerate}
+\end{block}
+\end{columns}
+\bigskip
+\begin{itemize}
+ \item Luôn dừng: 2-opt và relocate chỉ được nhận khi chi phí giảm ít nhất $\varepsilon$, và chi phí không âm.
+ \item Không có bảo đảm xấp xỉ, nên ta đo gap bằng Held--Karp.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Ba phép local search}
+\begin{enumerate}
+ \item \textbf{Chọn lại phương án:} giữ thứ tự ô, tìm đường ngắn nhất trên đồ thị nhiều tầng.
+ Tối ưu với thứ tự đã cho, tốn $O(k_{\min}mk^2)$.
+ \item \textbf{2-opt bất đối xứng:} đảo đoạn $v_i,\dots,v_j$, phải tính lại các cung theo chiều ngược:
+ \[ \Delta=d(a,v_j)+R_{ij}+d(v_i,b)-d(a,v_i)-F_{ij}-d(v_j,b). \]
+ $F_{ij},R_{ij}$ là chi phí đoạn theo chiều xuôi và ngược. Cộng dồn khi tăng $j$ nên mỗi lần thử tốn $O(1)$, một lượt $O(m^2)$.
+ \item \textbf{Relocate:} lấy một ô ra, chèn lại ở vị trí tốt nhất với phương án tốt nhất.
+ \hl{Đổi thứ tự và cách quét cùng lúc}, một lượt $O(m^2k)$.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Heuristic cách tối ưu trung bình dưới 0,4\%}
+\centering
+\begin{tabular}{lrrccr}\toprule
+Nhóm đa giác & Số & Số ô & Gap baseline & Gap GTSP: TB (max) & HK (s)\\ \midrule
+ETH & 2 & 7 & 3{,}30\% & 0{,}05\% (0{,}09\%) & 0{,}02\\
+Ngẫu nhiên, 2 lỗ & 8 & 7 & 3{,}69\% & 0{,}24\% (1{,}44\%) & 0{,}10\\
+Ngẫu nhiên, 4 lỗ & 8 & 13 & 5{,}33\% & 0{,}35\% (0{,}56\%) & 32{,}3\\ \bottomrule
+\end{tabular}
+\par\bigskip\raggedright
+\begin{itemize}
+ \item Baseline đắt hơn tối ưu khoảng $3$--$7\%$.
+ \item HK là thời gian Held--Karp, trung vị. Heuristic đạt đúng tối ưu ở $6/18$ đa giác; gap lớn nhất $1{,}44\%$.
+ \item Ở $13$ ô, heuristic nhanh hơn Held--Karp khoảng $50$ lần.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Càng nhiều ô, GTSP càng có lợi}
+\begin{columns}[c,onlytextwidth]
+\column{.45\textwidth}\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{rrr}\toprule
+Số ô TB & Rẻ hơn baseline & Thời gian (s)\\ \midrule
+7 & 2{,}7\% & 0{,}14\\
+13 & 4{,}1\% & 0{,}54\\
+26 & 8{,}3\% & 2{,}7\\
+50 & 12{,}8\% & 9{,}4\\
+98 & 18{,}3\% & 38\\
+194 & \hl{23{,}8\%} & 127\\ \bottomrule
+\end{tabular}
+\column{.53\textwidth}\centering
+\includegraphics[width=\linewidth,height=.6\textheight,keepaspectratio]{d_scaling.png}
+\end{columns}
+\bigskip
+Nhiều ô thì nhiều đường nối, nên sai lầm khi chọn điểm vào/ra cộng dồn lại.
+\end{frame}
+
+\begin{frame}{Relocate là phép quan trọng nhất}
+\centering
+\begin{tabular}{lrrr}\toprule
+Cấu hình (36 đa giác) & Chi phí tăng TB & Kém hơn / tốt hơn & Thời gian (s)\\ \midrule
+Đầy đủ (mốc) & 0 & -- & 1{,}43\\
+Bỏ chọn lại phương án & $-0{,}04\%$ & 14 / 17 & 0{,}31\\
+Bỏ 2-opt & $0{,}05\%$ & 12 / 9 & 1{,}32\\
+Bỏ relocate & \hl{$2{,}67\%$} & 33 / 0 & 0{,}23\\
+Chỉ greedy & $4{,}73\%$ & 36 / 0 & 0{,}02\\ \bottomrule
+\end{tabular}
+\par\bigskip\raggedright
+\begin{itemize}
+ \item Bước chọn lại phương án gần như thừa khi đã có relocate; bỏ nó nhanh hơn khoảng $4{,}6$ lần.
+ \item Từ 10 lên 20 lần khởi động lại chỉ giảm thêm $0{,}05\%$, với gấp đôi thời gian.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Đường bay trên đa giác epfl: nhanh hơn 19\%}
+\begin{columns}[c,onlytextwidth]
+\column{.5\textwidth}
+\begin{tabular}{lrr}\toprule
+52 ô, $w=3$ m & Baseline & GTSP\\ \midrule
+Thời gian bay (s) & 2769 & \hl{2234}\\
+Độ dài (m) & 5796 & 4438\\
+Số lần quay & 305 & 288\\
+Độ phủ & 99{,}82\% & 99{,}80\%\\
+Độ chồng & 106{,}7\% & 59{,}7\%\\ \bottomrule
+\end{tabular}
+\par\medskip\small
+Độ chồng giảm chủ yếu nhờ bớt đường nối bay lại qua vùng đã quét.
+\column{.48\textwidth}\centering
+\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{tour.png}
+\end{columns}
+\end{frame}
+
+\begin{frame}{So với Bähnemann và cộng sự}
+\small
+\begin{tabular}{@{}p{30mm}p{50mm}p{52mm}@{}}\toprule
+ & Bài báo & Nhóm\\ \midrule
+Dữ liệu & 320 bản đồ tổng hợp, 0--15 vật cản & 43 đa giác, 3 lấy từ repo của bài báo\\ \addlinespace
+Bộ giải & Memetic của Gutin và Karapetyan & Greedy + local search, 10 lần khởi động\\ \addlinespace
+Baseline & Một hướng chung tốt nhất & Phương án rẻ nhất của từng ô + 2-opt\\ \addlinespace
+Lợi ích & Tới $14\%$ & $2{,}7\%$ đến $23{,}8\%$ theo số ô\\ \addlinespace
+So với tối ưu & Luôn trùng khi so được & Trùng $6/18$, gap TB dưới $0{,}4\%$\\ \bottomrule
+\end{tabular}
+\par\bigskip\normalsize
+Khác dữ liệu và khác baseline, nên \hl{chỉ so được xu hướng}, không so trực tiếp con số.
+\end{frame}
+
+% ---------- Kết luận (khoảng 1-2 phút) ----------
+\presenter{Trần Minh Quân}
+\begin{frame}{Kết luận}
+\begin{itemize}\setlength{\itemsep}{3mm}
+ \item \textbf{Chọn thứ tự và cách quét cùng lúc có lợi}, từ $2{,}7\%$ ở $7$ ô đến $23{,}8\%$ ở khoảng $194$ ô.
+ \item \textbf{Heuristic gần tối ưu} trên thể hiện nhỏ: gap trung bình dưới $0{,}4\%$, lớn nhất $1{,}44\%$.
+ \item \textbf{Điểm vào/ra quan trọng hơn hướng quét}: thiếu chúng, thời gian bay tăng $6{,}0\%$.
+ \item \textbf{Relocate là phép quan trọng nhất}: bỏ nó, chi phí tăng $2{,}7\%$.
+ \item \textbf{Phân rã không phải nút thắt}; phần tốn thời gian là ma trận chi phí và bộ giải.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Hạn chế và hướng phát triển}
+\begin{columns}[t,onlytextwidth]
+\column{.48\textwidth}
+\textbf{Hạn chế}
+\begin{itemize}
+ \item Tối ưu trên mô hình E-GTSP, không phải trên bài toán phủ gốc.
+ \item Hướng phân rã cố định theo trục $x$.
+ \item Sót khoảng $0{,}1\%$ diện tích sát cạnh xiên.
+ \item Gap mới đo được tới $13$ ô.
+ \item Dữ liệu chủ yếu là đa giác ngẫu nhiên.
+\end{itemize}
+\column{.48\textwidth}
+\textbf{Hướng phát triển}
+\begin{itemize}
+ \item Thử nhiều hướng phân rã.
+ \item Tỉa phương án bị trội trước khi giải.
+ \item Cận dưới bằng nới lỏng quy hoạch tuyến tính cho cỡ lớn.
+ \item Nhiều robot, ràng buộc pin.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Tài liệu chính}
+\small
+\begin{itemize}
+ \item R. Bähnemann et al. Revisiting boustrophedon coverage path planning as a generalized traveling salesman problem. FSR 2019.
+ \item H. Choset, P. Pignon. Coverage path planning: the boustrophedon cellular decomposition. FSR 1997.
+ \item M. Held, R. M. Karp. A dynamic programming approach to sequencing problems. J. SIAM, 1962.
+ \item C. E. Noon, J. C. Bean. An efficient transformation of the generalized traveling salesman problem. INFOR, 1993.
+ \item M. E. Houle, G. T. Toussaint. Computing the width of a set. IEEE TPAMI, 1988.
+ \item G. Gutin, D. Karapetyan. A memetic algorithm for the generalized traveling salesman problem. Natural Computing, 2010.
+\end{itemize}
+\smallskip\centering
+{\Large\bfseries\color{bkblue}Cảm ơn thầy cô và các bạn đã theo dõi!}
+\end{frame}
+\end{document}

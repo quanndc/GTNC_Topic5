@@ -1,0 +1,43 @@
+\section{Kết luận và hạn chế}
+\subsection{Kết luận}
+Báo cáo đã cài đặt và đánh giá một quy trình hoàn chỉnh cho bài toán phủ đa giác có lỗ: phân rã
+boustrophedon, sinh phương án quét, ma trận chi phí tránh vật cản và chọn đường bằng E-GTSP. Các kết
+quả chính:
+\begin{itemize}
+ \item \textbf{Chọn đồng thời thứ tự và phương án có lợi, và lợi hơn khi có nhiều ô.} So với baseline chọn
+ phương án riêng cho từng ô, heuristic GTSP rẻ hơn trung bình $2{,}7\%$ ở $7$ ô và $23{,}8\%$ ở
+ khoảng $194$ ô. Trên đa giác \texttt{epfl}, thời gian bay giảm $19\%$.
+ \item \textbf{Heuristic gần tối ưu trên các thể hiện nhỏ.} Trên $18$ đa giác giải được chính xác ($7$--$13$ ô), gap
+ trung bình của mỗi nhóm dưới $0{,}4\%$, lớn nhất $1{,}44\%$; baseline cách tối ưu khoảng $3$--$7\%$.
+ \item \textbf{Điểm vào/ra quan trọng hơn hướng quét.} Với một hướng chung, chỉ giữ một điểm vào mỗi ô
+ làm thời gian bay tăng $6{,}0\%$ so với dùng mọi phương án; khi có đủ bốn phương án vào/ra, mức tăng chỉ còn $0{,}5\%$.
+ \item \textbf{Relocate là phép local search quan trọng nhất.} Bỏ phép này làm chi phí tăng $2{,}7\%$, còn
+ bỏ 2-opt hoặc bước chọn lại phương án gần như không đổi kết quả.
+ \item \textbf{Phân rã không phải nút thắt.} Thời gian phân rã tăng theo độ dốc log--log $1{,}11$ tới
+ $n=51\,200$ đỉnh. Ở khoảng $194$ ô, phần tốn thời gian là ma trận chi phí và bộ giải.
+\end{itemize}
+
+\subsection{Hạn chế}
+\begin{itemize}
+ \item \textbf{Tối ưu trên mô hình, không phải trên CCPP.} Mỗi ô phải được quét liền một mạch bằng
+ một phương án trong tập hữu hạn, nên ngay cả lời giải Held--Karp cũng chỉ tối ưu cho thể hiện
+ E-GTSP đã dựng.
+ \item \textbf{Hướng phân rã cố định theo trục $x$.} Bähnemann và cộng sự thử nhiều hướng phân rã;
+ báo cáo chưa làm bước này, nên số ô và tổng bề cao các ô có thể chưa tốt nhất.
+ \item \textbf{Chưa phủ kín tuyệt đối.} Với khoảng cách lượt thông thường, tỉ lệ phủ trung bình khoảng
+ $99{,}9\%$ vì sót các mảnh sát cạnh xiên. Chia lượt dày hơn để phủ kín làm thời gian bay tăng hơn gấp đôi.
+ \item \textbf{Mô hình bay đơn giản.} Robot dừng ở mỗi đỉnh, không xét gió, bán kính quay hay giới hạn
+ pin. Đường nối chỉ gãy tại đỉnh lõm nên có thể chưa phải đường nhanh nhất.
+ \item \textbf{Heuristic không có bảo đảm xấp xỉ.} Gap mới đo được tới $13$ ô, vì Held--Karp tốn thời
+ gian và bộ nhớ theo hàm mũ. Ở cỡ lớn hơn chỉ so được với baseline, và báo cáo chưa có cận dưới
+ độc lập cho các thể hiện đó.
+ \item \textbf{Dữ liệu còn hạn chế.} Chỉ có ba đa giác lấy từ repo của bài báo, còn lại là đa giác sinh
+ ngẫu nhiên. Vì không chạy trên $320$ bản đồ của bài báo, ta chỉ so được xu hướng.
+\end{itemize}
+
+\subsection{Hướng phát triển}
+Các bước tiếp theo hợp lý là: thử nhiều hướng phân rã và chọn hướng có tổng bề cao các ô nhỏ nhất;
+tỉa các phương án bị trội để giảm $|V|$ trước khi giải; dùng cận dưới từ nới lỏng quy hoạch tuyến tính
+để ước lượng gap ở cỡ lớn; và bỏ bước chọn lại phương án khi số ô lớn, vì ablation cho thấy cấu hình
+đó nhanh hơn khoảng $4{,}6$ lần với chi phí gần như không đổi. Xa hơn là chia vùng cho nhiều robot
+và thêm ràng buộc pin.

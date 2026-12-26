@@ -1,0 +1,68 @@
+\section{Giới thiệu}
+\subsection{Bối cảnh và bài toán}
+Lập kế hoạch đường đi phủ (coverage path planning, CPP) là bài toán tìm đường để một robot
+mang cảm biến hoặc dụng cụ đi qua mọi điểm của một vùng cho trước. Bài toán xuất hiện khi drone
+chụp ảnh khảo sát, robot hút bụi, máy cắt cỏ hay máy nông nghiệp làm việc trên một khu vực có vật
+cản. Báo cáo này xét trường hợp phẳng và biết trước bản đồ: vùng làm việc là một đa giác có lỗ,
+robot quét một vệt có bề rộng cố định, và mục tiêu là đường bay phủ vùng tự do với thời gian
+ngắn nhất.
+
+Hai yếu tố làm bài toán khó. Thứ nhất, vật cản chia cắt vùng, nên một đường zig-zag duy nhất
+thường không quét được cả vùng. Thứ hai, khi vùng đã được chia thành các ô, phải quyết định đồng
+thời \emph{thứ tự} thăm các ô và \emph{cách quét} từng ô, vì cách quét quyết định điểm vào và điểm
+ra, tức là quyết định chi phí nối giữa các ô. Ngay cả dạng hình học cơ bản của bài toán, cắt cỏ và
+phay (lawn mowing, milling), đã là NP-khó~\cite{arkin}.
+
+\subsection{Tổng quan các hướng tiếp cận}\label{sec:related}
+Các phương pháp CPP thường được chia theo cách biểu diễn vùng tự do~\cite{galceran}. Bảng~\ref{tab:related}
+tóm tắt các hướng liên quan trực tiếp đến báo cáo.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{p{3.3cm}p{5.4cm}p{5.6cm}}\toprule
+Hướng & Ưu điểm & Hạn chế \\ \midrule
+Lưới, cây khung~\cite{gabriely} & Đơn giản; có phiên bản trực tuyến khi chưa biết bản đồ
+ & Biên xiên bị xấp xỉ theo ô lưới; kích thước phụ thuộc diện tích chia cho bề rộng vệt \\ \addlinespace
+Phân rã hình thang & Chính xác với đa giác, dễ cài & Nhiều ô hẹp, nên nhiều lần chuyển ô \\ \addlinespace
+Phân rã boustrophedon~\cite{choset97,choset} & Gộp các hình thang liền nhau, ít ô hơn;
+ mỗi ô vẫn quét được bằng zig-zag & Hướng phân rã cố định; bản gốc chỉ duyệt đồ thị kề, không tối ưu thứ tự ô \\ \addlinespace
+Phân rã Morse~\cite{acar} & Tổng quát hóa boustrophedon, đổi được dạng đường quét
+ & Phức tạp hơn mức cần thiết khi vật cản là đa giác \\ \addlinespace
+Tối ưu tổng bề cao các ô~\cite{huang} & Giảm trực tiếp số lần quay & Chỉ tối ưu việc quét trong ô, chưa xét đường nối giữa các ô \\ \addlinespace
+Phân rã + E-GTSP~\cite{bahnemann} & Chọn đồng thời thứ tự ô, hướng quét và điểm vào/ra
+ & Phải giải một bài toán NP-khó; vẫn phụ thuộc phép phân rã \\ \addlinespace
+Thuật toán xấp xỉ~\cite{arkin} & Có bảo đảm hệ số xấp xỉ & Mục tiêu là độ dài, không xét thời gian tăng--giảm tốc khi quay \\ \bottomrule
+\end{tabular}
+\caption{So sánh các hướng tiếp cận bài toán phủ.}\label{tab:related}
+\end{table}
+
+\textbf{Nhận xét.} Phương pháp lưới không cần phân tích hình học, nhưng với bản đồ đa giác biết trước, phân rã
+chính xác mô tả vùng tự do gọn hơn và không phải xấp xỉ biên. Trong nhóm phân rã, boustrophedon
+giữ được tính chất cần thiết (mỗi ô quét được bằng zig-zag) với ít ô hơn phân rã hình thang. Điểm
+yếu của nó là bước ghép các ô: tối ưu riêng từng ô rồi mới tìm thứ tự thì bỏ qua sự phụ thuộc giữa
+điểm vào/ra và đường nối. Mô hình E-GTSP của Bähnemann và cộng sự xử lý đúng điểm này, đổi lại phải
+giải một bài toán NP-khó. Vì vậy câu hỏi thực tế là: chọn đồng thời lợi hơn chọn riêng bao nhiêu, và
+heuristic cách lời giải tối ưu bao xa? Báo cáo tập trung vào hai câu hỏi đó.
+
+Để giải E-GTSP, có thể dùng quy hoạch động kiểu Held--Karp~\cite{hk} (chính xác, thời gian mũ), biến đổi
+Noon--Bean~\cite{nb} để dùng bộ giải ATSP có sẵn, hoặc heuristic như thuật toán memetic của Gutin và
+Karapetyan~\cite{gk}, là bộ giải mà~\cite{bahnemann} dùng.
+
+\subsection{Nội dung thực hiện}
+Báo cáo cài lại quy trình phân rã boustrophedon kết hợp E-GTSP và đánh giá từng thành phần:
+\begin{itemize}
+ \item phân rã boustrophedon với $O(n\log n)$ phép so sánh, xử lý được đỉnh trùng hoành độ và cạnh
+ thẳng đứng, kèm chứng minh tính đúng và chặn số ô;
+ \item sinh phương án quét theo mọi hướng cạnh hợp lệ, điều kiện đủ để zig-zag phủ kín một ô và
+ chặn trên cho phần diện tích bị bỏ sót;
+ \item ma trận chi phí tránh vật cản bằng đồ thị nhìn thấy;
+ \item lời giải chính xác bằng Held--Karp trên cụm, biến đổi Noon--Bean, baseline cố định phương án
+ với 2-opt, và một heuristic GTSP nhiều lần khởi động lại;
+ \item thực nghiệm về optimality gap, khả năng mở rộng, ablation tập hướng quét và ablation từng
+ phép local search.
+\end{itemize}
+Lõi các thuật toán do nhóm tự cài bằng Python; thư viện chỉ dùng cho phép toán hình học cơ bản,
+đại số mảng và vẽ hình.
+
+\textbf{Bố cục.} Các mục tiếp theo định nghĩa bài toán và độ khó, trình bày lời giải chính xác và
+biến đổi Noon--Bean, rồi lần lượt đến phân rã, sinh đường quét, ma trận chi phí và heuristic. Sau đó là
+thực nghiệm và kết luận. Phụ lục ghi phân công và khai báo sử dụng AI.
